@@ -69,23 +69,27 @@ public:
   void joint_state_cb(const sensor_msgs::msg::JointState & msg);
 
 protected:
+  /// @brief Validate joints/interfaces and allocate all state/command buffers.
+  bool initialize_storage(
+    const hardware_interface::HardwareInfo & info,
+    const std::vector<std::string> & arm_joint_names);
+
   // Joint positions populated by the joint_states topic
   std::vector<double> joint_positions;
-
-  // Joint velocities populated by the joint_states topic
-  std::vector<double> joint_velocities;
-
-  // Joint efforts populated by the joint_states topic
-  std::vector<double> joint_efforts;
 
   // Position commands for arm group, published to the /commands/joint_group topic
   std::vector<double> joint_position_commands;
 
-  // Position commands for the gripper joint, published to the /commands/joint_single
-  float gripper_cmd_prev;
+  // Joint names in the exact order used by all state/command arrays.
+  std::vector<std::string> joint_names_;
 
-  // Previous update's joint commands
-  std::vector<float> joint_commands_prev;
+  // Indices (into joint_names_) of arm joints and the active gripper joint.
+  std::vector<size_t> arm_joint_indices_;
+  size_t gripper_joint_index_{0};
+
+  // Previous update's commands, in the same units as the current state.
+  float gripper_cmd_prev_{0.0F};
+  std::vector<float> arm_command_prev_;
 
   /// @brief Function allowing the executor to spin in another thread
   void executor_cb();
@@ -120,14 +124,14 @@ protected:
   // Name of the gripper joint, populated by the info_ HardwareInfo
   std::string gripper_name;
 
-  // Helps map joints to their index
-  std::vector<int16_t> joint_state_indices;
-
   // Mutex that locks the joint_state info
   std::mutex joint_state_mtx_;
 
-  // The number of joints in the robot
-  size_t num_joints;
+  // The number of arm joints reported by the SDK.
+  size_t num_joints{0};
+
+  // True only after a finite, complete JointState has been read.
+  bool state_valid_{false};
 
   // joint_states message from the joint_states topic
   sensor_msgs::msg::JointState joint_states;

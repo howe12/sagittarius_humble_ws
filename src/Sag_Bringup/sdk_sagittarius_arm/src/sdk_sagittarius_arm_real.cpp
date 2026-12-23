@@ -16,6 +16,8 @@
  *  Authors: Litian Zhuang <litian.zhuang@nxrobo.com>
  */
 #include <sdk_sagittarius_arm/sdk_sagittarius_arm_real.h>
+#include <sdk_sagittarius_arm/sdk_safety_utils.h>
+#include <cmath>
 using namespace std::placeholders;
 using namespace std::chrono_literals;
 
@@ -24,6 +26,11 @@ namespace sdk_sagittarius_arm
     SagittariusArmReal::SagittariusArmReal(bool & success, const rclcpp::NodeOptions & options) : rclcpp::Node("sdk_sagittarius_arm_real", options)
     {
         sgr_init_parameters();
+        if (!get_param_from_yaml_urdf()) {
+            RCLCPP_FATAL(LOGGER, "Invalid SGR532 configuration; refusing to initialize driver.");
+            success = false;
+            return;
+        }
         if (!sgr_init_driver()) {
             success = false;
             return;
@@ -31,7 +38,6 @@ namespace sdk_sagittarius_arm
         sgr_init_topics();
         sgr_wait_for_joint_states();
         sgr_init_setup();
-        get_param_from_yaml_urdf();
         sgr_init_services();
     }
     SagittariusArmReal::~SagittariusArmReal()
@@ -86,28 +92,69 @@ namespace sdk_sagittarius_arm
             RCLCPP_FATAL(LOGGER, "joint config file was not found. Shutting down...");
             return false;
         }        
-        YAML::Node sleep_pos = joint_configs["sleep"];
-        YAML::Node joint_names = joint_configs["joint_names"];
-        arm_info_res.num_joints = joint_configs["joint_num"].as<int8_t>(0);
-        for(i=0; i<arm_info_res.num_joints-1; i++)
+        const YAML::Node sleep_pos = joint_configs["sleep"];
+        const YAML::Node joint_names = joint_configs["joint_names"];
+        const YAML::Node joint_num_node = joint_configs["joint_num"];
+        if (!joint_num_node || !sleep_pos || !joint_names ||
+            !sleep_pos.IsSequence() || !joint_names.IsSequence())
         {
-            arm_info_res.sleep_pos.push_back(sleep_pos[i].as<float>(0.0));
+            RCLCPP_FATAL(
+                LOGGER,
+                "joint_num/sleep/joint_names must exist and sleep/joint_names must be sequences.");
+            return false;
         }
-        for(i=0; i<arm_info_res.num_joints; i++)
-        {
-            arm_info_res.joint_names.push_back(joint_names[i].as<std::string>());
-            urdf::JointConstSharedPtr urdf_joint = urdfModel.getJoint(joint_names[i].as<std::string>());
-            if (!urdf_joint)
-            {
-                RCLCPP_INFO(this->get_logger(), "Failed to get joint%s", joint_names[i].as<std::string>());
-                return false;
+        int joint_num = 0;
+        std::vector<double> sleep_values;
+        try {
+            joint_num = joint_num_node.as<int>(0);
+            for (std::size_t index = 0; index < sleep_pos.size(); ++index) {
+                sleep_values.push_back(sleep_pos[index].as<double>());
             }
-            double upper_limit = urdf_joint->limits->upper;
-            double lower_limit = urdf_joint->limits->lower;
-            double velocity_limits = urdf_joint->limits->velocity;
-            arm_info_res.upper_joint_limits.push_back(upper_limit);
-            arm_info_res.lower_joint_limits.push_back(lower_limit);
-            arm_info_res.velocity_limits.push_back(velocity_limits);
+        } catch (const YAML::Exception & error) {
+            RCLCPP_FATAL(LOGGER, "Invalid joint configuration values: %s", error.what());
+            return false;
+        }
+        if (!sdk_sagittarius_arm::safety::validate_sleep_values(
+                joint_num, sleep_values, joint_names.size()))
+        {
+            RCLCPP_FATAL(
+                LOGGER,
+                "joint_num (%d) must match sleep (%zu finite values) and be covered by joint_names (%zu).",
+                joint_num, sleep_values.size(), joint_names.size());
+            return false;
+        }
+        arm_info_res.num_joints = static_cast<int8_t>(joint_num);
+        for (i = 0; i < joint_num; i++) {
+            arm_info_res.sleep_pos.push_back(
+                static_cast<float>(sleep_values[static_cast<std::size_t>(i)]));
+        }
+        try {
+            for (i = 0; i < joint_num; i++) {
+                const std::string joint_name =
+                    joint_names[static_cast<std::size_t>(i)].as<std::string>();
+                arm_info_res.joint_names.push_back(joint_name);
+                urdf::JointConstSharedPtr urdf_joint = urdfModel.getJoint(joint_name);
+                if (!urdf_joint || !urdf_joint->limits) {
+                    RCLCPP_FATAL(LOGGER, "Failed to get joint %s from URDF.", joint_name.c_str());
+                    return false;
+                }
+                const double upper_limit = urdf_joint->limits->upper;
+                const double lower_limit = urdf_joint->limits->lower;
+                const double velocity_limits = urdf_joint->limits->velocity;
+                if (!sdk_sagittarius_arm::safety::is_finite(upper_limit) ||
+                    !sdk_sagittarius_arm::safety::is_finite(lower_limit) ||
+                    !sdk_sagittarius_arm::safety::is_finite(velocity_limits))
+                {
+                    RCLCPP_FATAL(LOGGER, "Joint %s has non-finite URDF limits.", joint_name.c_str());
+                    return false;
+                }
+                arm_info_res.upper_joint_limits.push_back(upper_limit);
+                arm_info_res.lower_joint_limits.push_back(lower_limit);
+                arm_info_res.velocity_limits.push_back(velocity_limits);
+            }
+        } catch (const YAML::Exception & error) {
+            RCLCPP_FATAL(LOGGER, "Invalid joint_names entry: %s", error.what());
+            return false;
         }
         arm_info_res.upper_gripper_limit = arm_info_res.upper_joint_limits.at(arm_info_res.num_joints-1);
         arm_info_res.lower_gripper_limit = arm_info_res.lower_joint_limits.at(arm_info_res.num_joints-1);
@@ -145,10 +192,17 @@ namespace sdk_sagittarius_arm
         int result = sdk_sagittarius_arm::ExitError;
         mThrcv = NULL;
         pSDKarm = NULL;
-        pSDKarm = new sdk_sagittarius_arm::CSDarmCommonSerial(serial_port, baudrate, time_limit, exit_free_torque);
+        if (exit_free_torque && !allow_torque_release_) {
+            RCLCPP_WARN(
+                LOGGER,
+                "exit_free_torque=true is gated by allow_torque_release=false; automatic torque release stays disabled.");
+        }
+        const bool exit_release_enabled = exit_free_torque && allow_torque_release_;
+        pSDKarm = new sdk_sagittarius_arm::CSDarmCommonSerial(serial_port, baudrate, time_limit, exit_release_enabled);
         result = pSDKarm->Init();
         if(result != sdk_sagittarius_arm::ExitError)
         {
+            torque_status = true;
             StartReceiveSerail();
             return true;
         }
@@ -175,7 +229,7 @@ namespace sdk_sagittarius_arm
         RCLCPP_INFO(LOGGER, "sgr_init_parameters");
         just_rviz_control = false;
         execute_gripper_traj = false;
-        torque_status = true;
+        torque_status = false;
         this->declare_parameter<std::string>("serial_port", "/dev/sagittarius");
         this->declare_parameter<std::string>("baudrate", "1000000");
         this->declare_parameter<int>("time_limit", 5);
@@ -183,6 +237,7 @@ namespace sdk_sagittarius_arm
         this->declare_parameter<std::string>("robot_name", "");
         this->declare_parameter<bool>("just_rviz_control", false);
         this->declare_parameter<bool>("exit_free_torque", false);   //程序退出时，是否释放舵机扭矩。
+        this->declare_parameter<bool>("allow_torque_release", false);
 
         this->get_parameter("serial_port", serial_port);
         this->get_parameter("baudrate", baudrate);
@@ -190,22 +245,23 @@ namespace sdk_sagittarius_arm
         this->get_parameter("robot_model", robot_model);
         this->get_parameter("robot_name", robot_name);
         this->get_parameter("just_rviz_control", just_rviz_control);
-        this->get_parameter("exit_free_torque", exit_free_torque);   
+        this->get_parameter("exit_free_torque", exit_free_torque);
+        this->get_parameter("allow_torque_release", allow_torque_release_);
     }
 
     void SagittariusArmReal::sgr_init_topics()
     {
         sub_command_group = this->create_subscription<sagittarius_common_msgs::msg::JointGroupCommand>(
             "commands/joint_group",
-            10,
+            1,
             std::bind(&SagittariusArmReal::sgr_sub_command_group, this, _1));
         sub_command_single = this->create_subscription<sagittarius_common_msgs::msg::JointSingleCommand>(
             "commands/joint_single",
-            10,
+            1,
             std::bind(&SagittariusArmReal::sgr_sub_command_single, this, _1));
         sub_command_traj = this->create_subscription<sagittarius_common_msgs::msg::JointTrajectoryCommand>(
             "commands/joint_trajectory",
-            10,
+            1,
             std::bind(&SagittariusArmReal::sgr_sub_command_traj, this, _1));
         if(just_rviz_control)
         {
@@ -239,25 +295,34 @@ namespace sdk_sagittarius_arm
     {
         if(pSDKarm!=NULL)
         {
-            angle[0] = msg->cmd[0];
-            angle[1] = msg->cmd[1];
-            angle[2] = msg->cmd[2];
-            angle[3] = msg->cmd[3];
-            angle[4] = msg->cmd[4];
-            angle[5] = msg->cmd[5];
+            const std::vector<double> command(msg->cmd.begin(), msg->cmd.end());
+            if (!sdk_sagittarius_arm::safety::validate_joint_command(
+                    command, static_cast<std::size_t>(arm_info_res.num_joints)))
+            {
+                RCLCPP_ERROR(
+                    LOGGER,
+                    "Rejected JointGroupCommand: expected %d finite values, got %zu.",
+                    static_cast<int>(arm_info_res.num_joints), command.size());
+                return;
+            }
+            for (int index = 0; index < arm_info_res.num_joints; ++index) {
+                angle[index] = static_cast<float>(command[static_cast<std::size_t>(index)]);
+            }
             if(torque_status)
             {
-                pSDKarm->SendArmAllServerCB(angle[0],angle[1],angle[2],angle[3],angle[4],angle[5]);			//插补
-                //arm_set_gripper_linear_position(cmd_arm.position[6]*2);
-                //pSDKarm->SendArmAllServer(angle[0],angle[1],angle[2],angle[3],angle[4],angle[5]);
-                // RCLCPP_WARN(LOGGER, "[%f,%f,%f,%f,%f,%f]", angle[0],angle[1],angle[2],angle[3],angle[4],angle[5]);
+                pSDKarm->SendArmAllServerCB(
+                    angle[0], angle[1], angle[2], angle[3], angle[4], angle[5]);
             }
         }
 
     }
     void SagittariusArmReal::sgr_sub_command_single(const sagittarius_common_msgs::msg::JointSingleCommand::SharedPtr msg)
     {
-        arm_set_gripper_linear_position(msg->cmd*2.0);
+        if (!sdk_sagittarius_arm::safety::is_finite(static_cast<double>(msg->cmd))) {
+            RCLCPP_ERROR(LOGGER, "Rejected JointSingleCommand with non-finite target.");
+            return;
+        }
+        arm_set_gripper_linear_position(static_cast<float>(msg->cmd * 2.0));
 
     }
     void SagittariusArmReal::sgr_sub_command_traj(const sagittarius_common_msgs::msg::JointTrajectoryCommand::SharedPtr msg)
@@ -444,15 +509,33 @@ namespace sdk_sagittarius_arm
     void SagittariusArmReal::ControlTorque(const std_msgs::msg::String::SharedPtr msg)
     {
         RCLCPP_INFO(this->get_logger(), "ControlTorque:%s.\n",msg->data.c_str());
-        if (msg->data == "open")
-        {
-            torque_status = true;
-            pSDKarm->SendArmLockOrFree(1);
+        if (pSDKarm == NULL) {
+            RCLCPP_ERROR(LOGGER, "ControlTorque ignored: driver is not initialized.");
+            return;
         }
-        else
-        {
+        const auto command = sdk_sagittarius_arm::safety::parse_torque_command(
+            msg->data, allow_torque_release_);
+        if (command == sdk_sagittarius_arm::safety::TorqueCommand::kHold) {
+            const int result = pSDKarm->SendArmLockOrFree(1);
+            if (result == sdk_sagittarius_arm::ExitSuccess) {
+                torque_status = true;
+            } else {
+                RCLCPP_ERROR(LOGGER, "Failed to hold torque (result=%d).", result);
+            }
+        } else if (command == sdk_sagittarius_arm::safety::TorqueCommand::kRelease) {
+            const int result = pSDKarm->SendArmLockOrFree(0);
             torque_status = false;
-            pSDKarm->SendArmLockOrFree(0);
+            if (result != sdk_sagittarius_arm::ExitSuccess) {
+                RCLCPP_ERROR(
+                    LOGGER,
+                    "Torque release command failed (result=%d); motion commands remain disabled.",
+                    result);
+            }
+        } else {
+            RCLCPP_WARN(
+                LOGGER,
+                "Ignored control_torque value '%s'. Allowed: 'open' (hold), explicit gated 'release'/'close'.",
+                msg->data.c_str());
         }
     }
 
@@ -460,6 +543,15 @@ namespace sdk_sagittarius_arm
     {
         if(pSDKarm!=NULL)
         {
+            if (!sdk_sagittarius_arm::safety::validate_joint_state_positions(
+                    cmd_arm.position, 7))
+            {
+                RCLCPP_ERROR(
+                    LOGGER,
+                    "Rejected joint_states command: expected at least 7 finite positions, got %zu.",
+                    cmd_arm.position.size());
+                return;
+            }
             angle[0] = cmd_arm.position[0];
             angle[1] = cmd_arm.position[1];
             angle[2] = cmd_arm.position[2];
@@ -469,7 +561,7 @@ namespace sdk_sagittarius_arm
             if(torque_status)
             {
                 pSDKarm->SendArmAllServerCB(angle[0],angle[1],angle[2],angle[3],angle[4],angle[5]);			//插补
-                arm_set_gripper_linear_position(cmd_arm.position[6]*2);
+                arm_set_gripper_linear_position(static_cast<float>(cmd_arm.position[6] * 2.0));
                 //pSDKarm->SendArmAllServer(angle[0],angle[1],angle[2],angle[3],angle[4],angle[5]);
                 //ROS_INFO("[%f,%f,%f,%f,%f,%f]", angle[0],angle[1],angle[2],angle[3],angle[4],angle[5]);
             }
@@ -480,19 +572,21 @@ namespace sdk_sagittarius_arm
 
     /// @brief arm_calculate_gripper_degree_position 距离转换成角度
     /// @param dist - 夹爪的距离值
-    short SagittariusArmReal::arm_calculate_gripper_degree_position(const float dist)
+    bool SagittariusArmReal::arm_calculate_gripper_degree_position(const float dist, short & g_degree)
     {
-        double half_dist = dist / 2.0;
-        short result = -(3462*half_dist)*10;
-        return result;
+        return sdk_sagittarius_arm::safety::gripper_degree_from_distance(
+            static_cast<double>(dist), g_degree);
     }
 
     /// @brief arm_set_gripper_linear_position 设置夹爪的位置
     /// @param dist - 夹爪的距离值
     void SagittariusArmReal::arm_set_gripper_linear_position(const float dist)
     {
-        short g_degree = arm_calculate_gripper_degree_position(dist);
-        //printf("degree is %d\n",g_degree);
+        short g_degree = 0;
+        if (!arm_calculate_gripper_degree_position(dist, g_degree)) {
+            RCLCPP_ERROR(LOGGER, "Rejected invalid gripper target distance.");
+            return;
+        }
         arm_set_single_joint_degree_position(g_degree);
     }
 
@@ -550,6 +644,16 @@ namespace sdk_sagittarius_arm
     {
         if(pSDKarm!=NULL)
         {
+            for (int index = 0; index < 6; ++index) {
+                if (!sdk_sagittarius_arm::safety::is_finite(joint_positions[index])) {
+                    RCLCPP_ERROR(LOGGER, "Rejected non-finite joint target.");
+                    return;
+                }
+            }
+            if (!sdk_sagittarius_arm::safety::is_finite(diff_time) || diff_time < 0.0) {
+                RCLCPP_ERROR(LOGGER, "Rejected invalid motion duration.");
+                return;
+            }
             angle[0] = joint_positions[0];
             angle[1] = joint_positions[1];
             angle[2] = joint_positions[2];
@@ -569,10 +673,15 @@ namespace sdk_sagittarius_arm
     /// @param msg - 自定义消息。机械臂的位置控制。
     void SagittariusArmReal::arm_write_joint_commands(const sagittarius_common_msgs::msg::ArmRadControl::SharedPtr msg)
     {
-        double joint_positions[msg->rad.size()];
-        for (size_t i {0}; i < msg->rad.size(); i++)
-            joint_positions[i] = msg->rad.at(i);
-        arm_set_joint_positions(joint_positions, 0.0);
+        const std::vector<double> command(msg->rad.begin(), msg->rad.end());
+        if (!sdk_sagittarius_arm::safety::validate_joint_command(command, 6U)) {
+            RCLCPP_ERROR(
+                LOGGER,
+                "Rejected ArmRadControl: expected 6 finite values, got %zu.",
+                command.size());
+            return;
+        }
+        arm_set_joint_positions(command.data(), 0.0);
     }
 
     /// @brief arm_write_gripper_command - 控制机械臂末端舵机的移动长度
@@ -583,8 +692,6 @@ namespace sdk_sagittarius_arm
     } 
 
 }
-
-
 
 
 

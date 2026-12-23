@@ -1,6 +1,6 @@
 import os
 import re
-import queue
+import time
 import yaml
 import rclpy
 from rclpy.node import Node
@@ -8,6 +8,7 @@ from rclpy.action import ActionClient
 from std_msgs.msg import String, Bool, Empty
 from control_msgs.action import FollowJointTrajectory
 from ament_index_python.packages import get_package_share_directory
+from .policy import GestureQueuePolicy
 
 
 class GestureBridge(Node):
@@ -19,6 +20,10 @@ class GestureBridge(Node):
         # Declare parameters
         self.declare_parameter('config_file', 'emotion_gesture_map.yaml')
         self.declare_parameter('timeout', 2.0)
+        # Queueing while busy is opt-in and short-lived; offline requests are
+        # always dropped so a reconnect can never replay a historical backlog.
+        self.declare_parameter('allow_queue', False)
+        self.declare_parameter('queue_ttl_s', 2.0)
 
         # Subscribe to Agent request
         self.request_sub = self.create_subscription(
@@ -40,7 +45,13 @@ class GestureBridge(Node):
         # State management
         self.robot_online = False
         self.is_playing = False
-        self.pending_gestures = queue.Queue(maxsize=10)
+        self.policy = GestureQueuePolicy(
+            max_size=10,
+            ttl_s=float(self.get_parameter('queue_ttl_s').value),
+            allow_queue=bool(self.get_parameter('allow_queue').value),
+        )
+        self._play_timer = None
+        self._current_gesture = None
         self.action_client = None
 
         # Status publisher (robot online/offline)
@@ -170,6 +181,9 @@ class GestureBridge(Node):
     def _update_robot_status(self, online: bool):
         """Update and publish robot online status."""
         self.robot_online = online
+        self.policy.set_online(bool(online), time.monotonic())
+        if not online:
+            self.is_playing = False
         status_msg = Bool()
         status_msg.data = online
         self.status_pub.publish(status_msg)
@@ -179,15 +193,13 @@ class GestureBridge(Node):
     def on_stop(self, msg):
         """Handle stop command to interrupt current gesture."""
         self.is_playing = False
-        # Also flush pending gestures: a stop must mean "stop everything",
-        # otherwise queued gestures still play later when the arm comes online.
-        flushed = 0
-        while True:
-            try:
-                self.pending_gestures.get_nowait()
-                flushed += 1
-            except queue.Empty:
-                break
+        flushed = self.policy.on_stop()
+        if self._play_timer is not None:
+            self._play_timer.cancel()
+            self._play_timer = None
+        # This is queue/playback request cancellation only. The gesture player
+        # separately receives /robot_gesture/stop and requests action cancel;
+        # neither message is a physical-stop confirmation.
         self.get_logger().info(
             f'Received stop command, gesture interrupted'
             + (f', flushed {flushed} pending gesture(s)' if flushed else '')
@@ -196,37 +208,38 @@ class GestureBridge(Node):
     # === Phase 2: Message Queue Processing ===
 
     def process_queue(self):
-        """Process buffered gesture requests when robot is back online."""
-        if not self.robot_online or self.is_playing:
-            return
-
-        # Try to get next gesture from queue
-        try:
-            gesture = self.pending_gestures.get_nowait()
+        """Play the next short-lived request only while online and idle."""
+        gesture = self.policy.next_playable(time.monotonic())
+        if gesture:
             self.is_playing = True
             self._play_gesture(gesture)
-        except queue.Empty:
-            pass  # No pending gestures
 
     def _play_gesture(self, gesture: str):
         """Play a gesture to the robot."""
         if not gesture:
+            self.policy.finish_play()
             self.is_playing = False
             return
 
         self.robot_pub.publish(String(data=gesture))
+        self._current_gesture = gesture
         self.get_logger().info(f'Playing gesture: {gesture}')
 
-        # Mark as not playing after a short delay (simulated gesture duration)
-        # In production, this would be handled by action feedback
-        def reset_playing():
-            if self.is_playing:
-                self.is_playing = False
-                self.get_logger().info(f'Gesture completed: {gesture}')
+        # One-shot conservative busy marker. This is still not physical
+        # completion evidence; action feedback is a follow-up integration.
+        if self._play_timer is not None:
+            self._play_timer.cancel()
+        self._play_timer = self.create_timer(1.0, self._reset_playing_once)
 
-        # Use a timer to simulate gesture completion (1 second)
-        # In real implementation, this would wait for action feedback
-        self.create_timer(1.0, reset_playing)
+    def _reset_playing_once(self):
+        if self._play_timer is not None:
+            self._play_timer.cancel()
+            self._play_timer = None
+        self.policy.finish_play()
+        self.is_playing = False
+        if self._current_gesture:
+            self.get_logger().info(f'Gesture busy marker elapsed: {self._current_gesture}')
+        self._current_gesture = None
 
     # === Main Request Handler ===
 
@@ -237,16 +250,18 @@ class GestureBridge(Node):
 
         gesture = self.map_to_gesture(request_data)
         if gesture:
-            # Phase 2: Fallback logic - handle offline gracefully
-            if not self.robot_online:
-                self._queue_gesture(gesture)
-            else:
-                if not self.is_playing:
-                    self.is_playing = True
-                    self._play_gesture(gesture)
-                else:
-                    # Robot busy, queue the gesture
-                    self._queue_gesture(gesture)
+            decision = self.policy.on_request(gesture, time.monotonic())
+            if decision.action == 'play':
+                self.is_playing = True
+                self._play_gesture(gesture)
+            elif decision.action == 'queued':
+                self.get_logger().info(
+                    f'Gesture queued (busy): {gesture}, pending={self.policy.pending_count}'
+                )
+            elif decision.action == 'dropped':
+                self.get_logger().warn(
+                    f'Gesture dropped ({decision.reason}): {gesture}'
+                )
         elif self.is_explicit_none(request_data):
             # The gesture agent deliberately signalled "no gesture for this message".
             # This is a valid outcome, not a mapping failure.
@@ -257,31 +272,6 @@ class GestureBridge(Node):
     def is_explicit_none(self, request_data: str) -> bool:
         """True when the payload is exactly the explicit 'none' action."""
         return bool(request_data) and request_data.strip().lower() == 'none'
-
-    def _queue_gesture(self, gesture: str):
-        """Add gesture to pending queue (for offline or busy state)."""
-        if self.pending_gestures.full():
-            self.get_logger().warn('Gesture queue full, dropping gesture')
-            return
-
-        # Deduplicate: while the robot is offline the same gesture can pile up
-        # (e.g. one "nod" per heartbeat), and the robot would then play a burst
-        # of identical motions once it comes back online. Keep only the newest
-        # occurrence of each pending gesture.
-        # NOTE: do NOT hold pending_gestures.mutex here — get_nowait()/put_nowait()
-        # acquire that non-reentrant lock themselves, so holding it would deadlock.
-        pending = []
-        while True:
-            try:
-                pending.append(self.pending_gestures.get_nowait())
-            except queue.Empty:
-                break
-        pending = [item for item in pending if item != gesture]
-        for item in pending:
-            self.pending_gestures.put_nowait(item)
-
-        self.pending_gestures.put(gesture)
-        self.get_logger().info(f'Gesture queued (offline/busy): {gesture}, queue size: {self.pending_gestures.qsize()}')
 
     def map_to_gesture(self, request_data: str) -> str:
         """Map request data to gesture."""

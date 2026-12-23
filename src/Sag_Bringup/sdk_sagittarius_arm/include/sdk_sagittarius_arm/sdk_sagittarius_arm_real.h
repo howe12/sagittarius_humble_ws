@@ -61,7 +61,7 @@ namespace sdk_sagittarius_arm
    //     void arm_gripper_trajectory_action_callback(const control_msgs::FollowJointTrajectoryGoalConstPtr &goal);
     //    void arm_gripper_trajectory_msg_callback(const trajectory_msgs::JointTrajectory &msg);
     //    void arm_execute_joint_trajectory(const ros::TimerEvent&);
-        short arm_calculate_gripper_degree_position(const float dist);
+        bool arm_calculate_gripper_degree_position(const float dist, short & g_degree);
         void arm_set_gripper_linear_position(const float dist);
         void arm_set_single_joint_degree_position(short g_degree);
     //    void arm_execute_gripper_trajectory(const ros::TimerEvent&);
@@ -132,6 +132,7 @@ namespace sdk_sagittarius_arm
         std::string baudrate;        
         int time_limit;       
         bool exit_free_torque;     
+        bool allow_torque_release_ = false;
         bool just_rviz_control;
         std::string filepath_joint_configs;
         int timer_hz;

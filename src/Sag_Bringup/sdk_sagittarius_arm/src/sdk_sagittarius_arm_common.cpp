@@ -87,8 +87,7 @@ namespace sdk_sagittarius_arm
 
     int CSDarmCommon::InitArm()
     {
-        SendArmLockOrFree(1);
-        return ExitSuccess;
+        return SendArmLockOrFree(1);
     }
 #define DEBUG 1
     void CSDarmCommon::print_hex(unsigned char *buf, int len)

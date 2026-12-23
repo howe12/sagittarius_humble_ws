@@ -72,6 +72,7 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 
   find_package(ament_cmake_gmock REQUIRED)
+  find_package(ament_cmake_gtest REQUIRED)
   find_package(ros2_control_test_assets REQUIRED)
 
   ament_add_gmock(test_load_sgr_hardware_interface test/test_load_sgr_hardware_interface.cpp)
@@ -81,6 +82,44 @@ if(BUILD_TESTING)
     pluginlib
     hardware_interface
     ros2_control_test_assets
+  )
+
+  ament_add_gtest(
+    test_sgr_safety_utils
+    test/test_sgr_safety_utils.cpp
+  )
+  target_include_directories(test_sgr_safety_utils PRIVATE include)
+
+  ament_add_gtest(
+    test_sgr_hardware_layout
+    test/test_sgr_hardware_layout.cpp
+  )
+  target_include_directories(test_sgr_hardware_layout PRIVATE include)
+  target_link_libraries(test_sgr_hardware_layout ${PROJECT_NAME})
+  ament_target_dependencies(
+    test_sgr_hardware_layout
+    hardware_interface
+    pluginlib
+    rclcpp
+    rclcpp_lifecycle
+    sagittarius_common_msgs
+    sensor_msgs
+  )
+
+  ament_add_gtest(
+    test_sgr_startup_no_motion
+    test/test_sgr_startup_no_motion.cpp
+  )
+  target_include_directories(test_sgr_startup_no_motion PRIVATE include)
+  target_link_libraries(test_sgr_startup_no_motion ${PROJECT_NAME})
+  ament_target_dependencies(
+    test_sgr_startup_no_motion
+    hardware_interface
+    pluginlib
+    rclcpp
+    rclcpp_lifecycle
+    sagittarius_common_msgs
+    sensor_msgs
   )
 endif()
 
