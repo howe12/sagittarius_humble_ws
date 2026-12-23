@@ -3,5 +3,8 @@ from moveit_configs_utils.launches import generate_demo_launch
 
 
 def generate_launch_description():
-    moveit_config = MoveItConfigsBuilder("sgr532", package_name="sagittarius_humble_moveit").to_moveit_configs()
+    moveit_config = MoveItConfigsBuilder(
+        "sgr532", 
+        package_name="sagittarius_humble_moveit"
+    ).to_moveit_configs()
     return generate_demo_launch(moveit_config)

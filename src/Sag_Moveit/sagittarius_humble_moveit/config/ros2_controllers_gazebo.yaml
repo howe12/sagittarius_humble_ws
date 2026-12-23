@@ -1,0 +1,59 @@
+# ros2_controllers.yaml - Gazebo ros2_control 配置
+controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz
+
+    # 关节状态控制器 - 必选，产生 /joint_states
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    # 机械臂轨迹控制器
+    joint_trajectory_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    # 夹爪控制器
+    gripper_controller:
+      type: gripper_controller/GripperController
+
+# 关节轨迹控制器配置
+joint_trajectory_controller:
+  ros__parameters:
+    joints:
+      - joint1
+      - joint2
+      - joint3
+      - joint4
+      - joint5
+      - joint6
+    
+    command_interfaces:
+      - effort
+    
+    state_interfaces:
+      - position
+      - velocity
+    
+    gains:
+      joint1: {p: 100.0, i: 0.01, d: 10.0}
+      joint2: {p: 100.0, i: 0.01, d: 10.0}
+      joint3: {p: 100.0, i: 0.01, d: 10.0}
+      joint4: {p: 50.0, i: 0.01, d: 5.0}
+      joint5: {p: 50.0, i: 0.01, d: 5.0}
+      joint6: {p: 50.0, i: 0.01, d: 5.0}
+    
+    # 轨迹执行参数
+    constraints:
+      stopped_velocity_tolerance: 0.05
+      goal_time: 0.6
+
+# 夹爪控制器配置
+gripper_controller:
+  ros__parameters:
+    joint: joint_gripper_left
+    command_interfaces:
+      - effort
+    state_interfaces:
+      - position
+    min_position: -0.034
+    max_position: 0.0
+    max_effort: 10.0

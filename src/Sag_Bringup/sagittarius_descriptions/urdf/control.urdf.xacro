@@ -1,29 +1,21 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
 
-  <ros2_control name="SgrHardwareInterface" type="system">
+  <!-- 参数: device_type - 设备类型 (simulation/actual) -->
+  <xacro:arg name="device_type" default="simulation" />
+
+  <ros2_control name="FakeSystem" type="system">
 
     <hardware>
-
-      <!-- If we are using the actual, physical robot -->
-      <xacro:if value="${device_type == 'actual'}">
-        <plugin>sgr_ros_control/SgrHardwareInterface</plugin>
-        <param name="loop_hz">10</param>
-        <param name="group_name">arm</param>
-        <param name="gripper_name">gripper</param>
-        <param name="joint_states_topic">joint_states</param>
-      </xacro:if>
-
-      <!-- If doing basic simulation of the robot -->
+      <!-- 根据 device_type 选择 hardware plugin -->
       <xacro:if value="${device_type == 'simulation'}">
+        <!-- 模拟模式: 使用 fake_components/GenericSystem -->
         <plugin>fake_components/GenericSystem</plugin>
       </xacro:if>
-
-      <!-- If simulating the robot in Gazebo Classic -->
-      <xacro:if value="${device_type == 'gazebo'}">
-        <plugin>gazebo_ros2_control/GazeboSystem</plugin>
+      <xacro:if value="${device_type == 'actual'}">
+        <!-- 实际硬件模式: 使用 sgr_ros_control/SgrHardwareInterface -->
+        <plugin>sgr_ros_control/SgrHardwareInterface</plugin>
       </xacro:if>
-
     </hardware>
 
     <joint name="joint1">
@@ -32,6 +24,7 @@
         <param name="max">"${joint1_limit_upper}"</param>
       </command_interface>
       <state_interface name="position"/>
+      <state_interface name="velocity"/>
     </joint>
 
     <joint name="joint2">
@@ -40,6 +33,7 @@
         <param name="max">"${joint2_limit_upper}"</param>
       </command_interface>
       <state_interface name="position"/>
+      <state_interface name="velocity"/>
     </joint>
 
     <joint name="joint3">
@@ -48,6 +42,7 @@
         <param name="max">"${joint3_limit_upper}"</param>
       </command_interface>
       <state_interface name="position"/>
+      <state_interface name="velocity"/>
     </joint>
 
     <joint name="joint4">
@@ -56,6 +51,7 @@
         <param name="max">"${joint4_limit_upper}"</param>
       </command_interface>
       <state_interface name="position"/>
+      <state_interface name="velocity"/>
     </joint>
 
     <joint name="joint5">
@@ -64,6 +60,7 @@
         <param name="max">"${joint5_limit_upper}"</param>
       </command_interface>
       <state_interface name="position"/>
+      <state_interface name="velocity"/>
     </joint>
 
     <joint name="joint6">
@@ -72,6 +69,7 @@
         <param name="max">"${joint6_limit_upper}"</param>
       </command_interface>
       <state_interface name="position"/>
+      <state_interface name="velocity"/>
     </joint>
 
     <joint name="joint_gripper_left">
@@ -80,6 +78,7 @@
         <param name="max">"${joint_gripper_left_limit_upper}"</param>
       </command_interface>
       <state_interface name="position"/>
+      <state_interface name="velocity"/>
     </joint>
 
     <joint name="joint_gripper_right">
@@ -88,6 +87,7 @@
         <param name="max">"${joint_gripper_right_limit_upper}"</param>
       </command_interface>
       <state_interface name="position"/>
+      <state_interface name="velocity"/>
     </joint>
   </ros2_control>
 

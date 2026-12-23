@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<robot name="sgr532">
+    <!-- 最小 SRDF - 只包含虚拟关节和规划组 -->
+    
+    <!-- 虚拟关节：连接到世界 -->
+    <virtual_joint name="world_joint" type="fixed" parent_frame="world" child_link="sgr532/base_link"/>
+
+    <!-- 规划组：机械臂 -->
+    <group name="arm">
+        <chain base_link="sgr532/base_link" tip_link="sgr532/link_grasping_frame"/>
+    </group>
+
+    <!-- 默认姿态 -->
+    <group_state name="home" group="arm">
+        <joint name="joint1" value="0"/>
+        <joint name="joint2" value="0"/>
+        <joint name="joint3" value="0"/>
+        <joint name="joint4" value="0"/>
+        <joint name="joint5" value="0"/>
+        <joint name="joint6" value="0"/>
+    </group_state>
+
+    <!-- 禁用相邻连杆的碰撞检测 -->
+    <disable_collisions link1="sgr532/base_link" link2="sgr532/link1" reason="Adjacent"/>
+    <disable_collisions link1="sgr532/link1" link2="sgr532/link2" reason="Adjacent"/>
+    <disable_collisions link1="sgr532/link2" link2="sgr532/link3" reason="Adjacent"/>
+    <disable_collisions link1="sgr532/link3" link2="sgr532/link4" reason="Adjacent"/>
+    <disable_collisions link1="sgr532/link4" link2="sgr532/link5" reason="Adjacent"/>
+    <disable_collisions link1="sgr532/link5" link2="sgr532/link_grasping_frame" reason="Adjacent"/>
+</robot>

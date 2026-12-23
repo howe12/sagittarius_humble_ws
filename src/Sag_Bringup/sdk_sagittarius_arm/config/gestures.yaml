@@ -1,0 +1,112 @@
+# SGR532 机械臂动作/姿态库
+# 用于存储预设动作和姿态，方便调用
+
+# =======================
+# 基础姿态 (Single Poses)
+# =======================
+poses:
+  home:
+    description: "归位 - 所有关节归零"
+    joints: [0, 0, 0, 0, 0, 0]
+    duration: 2.0
+
+  sleep:
+    description: "休眠姿态 - 机械臂下垂"
+    joints: [0, 1.4, -1.47, 0, -0.4851, 0]
+    duration: 2.0
+
+  up:
+    description: "抬起姿态"
+    joints: [0, 0, 1.5708, 0, 0, 0]
+    duration: 2.0
+
+  # 当前记录的"摇头"相关姿态
+  shake_head_left:
+    description: "摇头-左侧（手腕左转）"
+    joints: [0, 0, 0, -0.5, 0, 0]
+    duration: 0.5
+
+  shake_head_right:
+    description: "摇头-右侧（手腕右转）"
+    joints: [0, 0, 0, 0.5, 0, 0]
+    duration: 0.5
+
+  shake_head_center:
+    description: "摇头-中间"
+    joints: [0, 0, 0, 0, 0, 0]
+    duration: 0.5
+
+# =======================
+# 复合动作 (Sequences/Gestures)
+# =======================
+gestures:
+
+  # -----------------------
+  # 社交动作
+  # -----------------------
+
+  shake_head:
+    description: "摇头 - 表示疑惑/不懂/无奈"
+    loop: false
+    sequence:
+      - pose: home
+        duration: 1.0
+      - pose: shake_head_left
+        duration: 0.5
+      - pose: shake_head_right
+        duration: 0.5
+      - pose: shake_head_left
+        duration: 0.5
+      - pose: shake_head_right
+        duration: 0.5
+      - pose: home
+        duration: 1.0
+
+  nod:
+    description: "点头 - 表示理解/同意"
+    loop: false
+    sequence:
+      - pose: home
+        duration: 0.5
+      - joints: [0, -0.2, 0.3, 0, 0, 0]
+        duration: 0.3
+      - joints: [0, 0.1, -0.15, 0, 0, 0]
+        duration: 0.3: [0,
+      - joints -0.2, 0.3, 0, 0, 0]
+        duration: 0.3
+      - joints: [0, 0, 0, 0, 0, 0]
+        duration: 0.5
+
+  # -----------------------
+  # 系统动作 (由 Agent 自动触发)
+  # -----------------------
+
+  thinking:
+    description: "思考中 - Agent思考时自动触发"
+    loop: true
+    sequence:
+      - joints: [0, 0.1, 0.1, 0, 0.1, 0]
+        duration: 0.5
+      - joints: [0, 0.15, 0.15, 0, 0.15, 0]
+        duration: 0.5
+
+  listening:
+    description: "倾听中 - 等待用户输入"
+    loop: true
+    joints: [0, 0, 0, 0, 0, 0]
+    duration: 1.0
+
+# =======================
+# 使用说明
+# =======================
+# 
+# 调用方式：
+#   ros2 action send_goal /sgr532/arm_controller/follow_joint_trajectory ...
+#
+# 动作名称：gestures.<动作名>
+# 姿态名称：poses.<姿态名>
+#
+# duration: 到达该姿态的时间（秒）
+# loop: true 表示循环动作，false 表示单次动作
+#
+---

@@ -1,0 +1,92 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <!-- Gazebo ros2_control: 使用 gz_sim_ros2_control/GazeboSystem -->
+  <!-- 用于 Gazebo Harmonic 仿真 -->
+  <ros2_control name="GazeboSystem" type="system">
+    <hardware>
+      <plugin>gz_sim_ros2_control/GazeboSystem</plugin>
+    </hardware>
+
+    <!-- joint1 -->
+    <joint name="joint1">
+      <command_interface name="position">
+        <param name="min">"${joint1_limit_lower}"</param>
+        <param name="max">"${joint1_limit_upper}"</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <!-- joint2 -->
+    <joint name="joint2">
+      <command_interface name="position">
+        <param name="min">"${joint2_limit_lower}"</param>
+        <param name="max">"${joint2_limit_upper}"</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <!-- joint3 -->
+    <joint name="joint3">
+      <command_interface name="position">
+        <param name="min">"${joint3_limit_lower}"</param>
+        <param name="max">"${joint3_limit_upper}"</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <!-- joint4 -->
+    <joint name="joint4">
+      <command_interface name="position">
+        <param name="min">"${joint4_limit_lower}"</param>
+        <param name="max">"${joint4_limit_upper}"</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <!-- joint5 -->
+    <joint name="joint5">
+      <command_interface name="position">
+        <param name="min">"${joint5_limit_lower}"</param>
+        <param name="max">"${joint5_limit_upper}"</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <!-- joint6 -->
+    <joint name="joint6">
+      <command_interface name="position">
+        <param name="min">"${joint6_limit_lower}"</param>
+        <param name="max">"${joint6_limit_upper}"</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <!-- gripper left -->
+    <joint name="joint_gripper_left">
+      <command_interface name="position">
+        <param name="min">"${joint_gripper_left_limit_lower}"</param>
+        <param name="max">"${joint_gripper_left_limit_upper}"</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <!-- gripper right -->
+    <joint name="joint_gripper_right">
+      <command_interface name="position">
+        <param name="min">"${joint_gripper_right_limit_lower}"</param>
+        <param name="max">"${joint_gripper_right_limit_upper}"</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+
+</robot>
