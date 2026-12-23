@@ -4,3 +4,13 @@ log/
 *.pyc
 __pycache__/
 .DS_Store
+
+# Local backup and generated model/media artifacts
+*.bak
+*.backup
+*.pt
+*.onnx
+*.mp4
+
+# Local machine credentials/config (never commit)
+src/Sag_LLM/llm_config/llm_config/user_config.py

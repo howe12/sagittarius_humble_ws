@@ -1,0 +1,50 @@
+# 情感→动作映射配置
+
+intent:
+  praise:
+    - nod
+  greet:
+    - nod
+  goodbye:
+    - nod
+  ask_help:
+    - thinking
+
+emotion:
+  happy:
+    - nod
+    - breathing
+  thinking:
+    - thinking
+  confused:
+    - shake_head
+
+keywords:
+  # 注意：keywords 按 YAML 顺序逐条匹配，先命中先返回。
+  # 因此「失败类」必须排在「成功类」之前，否则 "测试不通过" 会因含
+  # "通过"二字被判成 nod（方向完全错了）。
+  #
+  # 失败/异常 → shake_head
+  "不通过|未通过|失败|有异常|检测到异常|报错|故障":
+    shake_head
+  # 成功/巡检通过 → nod
+  # 用否定后顾 (?<!不)(?<!未) 排除「不通过 / 未通过」，
+  # 失败类表述单独走 shake_head，避免失败巡检也点头确认。
+  "(?<!不)(?<!未)通过|正常|无异常|巡检完成|检查完成|一切正常|状态良好|已修复|搞定":
+    nod
+  # 疑问/求助 → thinking
+  "怎么办|如何|怎么|求助|能不能|为什么":
+    thinking
+  # 困惑/否定 → shake_head
+  "不知道|不懂|不会":
+    shake_head
+  # 放松 → breathing
+  "舒服|放松|休息|累了":
+    breathing
+  # 赞美/问候 → nod
+  "太棒了|真好|优秀|点赞":
+    nod
+  "你好|您好":
+    nod
+  "再见|拜拜":
+    nod

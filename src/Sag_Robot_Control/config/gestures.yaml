@@ -81,7 +81,7 @@ gestures:
 
   thinking:
     description: "思考中"
-    loop: true
+    loop: false
     sequence:
       - pose: home
         duration: 0.5
@@ -89,10 +89,12 @@ gestures:
         duration: 1.0
       - pose: thinking_2
         duration: 1.0
+      - pose: home
+        duration: 0.5
 
   breathing:
     description: "呼吸感"
-    loop: true
+    loop: false
     sequence:
       - pose: home
         duration: 0.5
@@ -100,3 +102,5 @@ gestures:
         duration: 1.0
       - joints: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         duration: 1.0
+      - pose: home
+        duration: 0.5

@@ -8,11 +8,11 @@ planning_scene_monitor_options:
   wait_for_initial_state_timeout: 10.0
 
 planning_pipelines:
-  pipeline_names: ["ompl", "pilz_industrial_motion_planner"]
+  pipeline_names: ["ompl", "pilz_industrial_motion_planner", "chomp"]
 
 plan_request_params:
   planning_attempts: 1
-  planning_pipeline: ompl
+  planning_pipeline: chomp
   planner_time: 10.0
   max_velocity_scaling_factor: 0.1
   max_acceleration_scaling_factor: 0.1
