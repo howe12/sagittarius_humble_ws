@@ -98,24 +98,19 @@ source ${PROJECTPATH}/install/setup.bash
 
 ### 6.2 现场修复与仓库同步
 
-在 `onekey.sh` 的以下两个 MoveIt 启动函数中，在 `source install/setup.bash` 后增加 overlay 加载（overlay 存在时才加载）：
+固化后的真机启动入口为 `start_sgr532_moveit_actual.sh`；`onekey.sh` 的 `start_sagittarius_MoveIt_actual()` 调用该脚本。脚本固定执行：
 
-- `start_sagittarius_MoveIt_actual()`
-- `start_sagittarius_MoveIt_simulation()`
+- 设置 `ROS_DOMAIN_ID=12`、`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`、`ROS_LOCALHOST_ONLY=0`
+- 按顺序 `source /opt/ros/humble/setup.bash`、`install/setup.bash`、`install-nxm-abi-fix/setup.bash`
+- 校验四个 MoveIt overlay 包路径、重建的 RViz 插件、候选驱动 a6c55b7 的 8 个安装文件哈希、`/dev/sagittarius_0`
+- 检查无既有 MoveIt/SDK/`ros2_control_node` 进程；发现 gesture-bridge/gesture-player 活动时默认拒绝启动真机 MoveIt
+- `--check` 仅做上述只读预检后退出；预检全部通过后才启动 `demo_true.launch.py robot_model:=sgr532 device_type:=actual use_moveit_rviz:=true`
 
-```bash
-source ${PROJECTPATH}/install/setup.bash
-if [ -f "${PROJECTPATH}/install-nxm-abi-fix/setup.bash" ]; then
-    source "${PROJECTPATH}/install-nxm-abi-fix/setup.bash"
-fi
-```
-
-现场修改前备份：`/home/leo/onekey.sh.nxm-bak-20261225`。按相同 source 顺序验证：`ros2 pkg prefix moveit_ros_planning` 返回 `install-nxm-abi-fix/moveit_ros_planning`，`move_group` 的 `libmoveit_plan_execution.so` 与 `libmoveit_planning_scene_monitor.so` 解析到 overlay。现场重启 MoveIt 会话后，用户确认连续规划执行恢复正常。
+现场备份：`/home/leo/onekey.sh.nxm-bak-20261225`；使用脚本后的 `onekey.sh` 备份：`/home/leo/onekey.sh.nxm-bak-20261225-v2`。按相同 source 顺序验证：`ros2 pkg prefix moveit_ros_planning` 返回 `install-nxm-abi-fix/moveit_ros_planning`，`move_group` 的 `libmoveit_plan_execution.so` 与 `libmoveit_planning_scene_monitor.so` 解析到 overlay。现场重启 MoveIt 会话后，用户确认连续规划执行恢复正常。
 
 ### 6.3 使用约束
 
-- 启动 MoveIt 时必须使用已更新的 `onekey.sh`，或在终端按顺序执行：
-  `source /opt/ros/humble/setup.bash` → `source install/setup.bash` → `source install-nxm-abi-fix/setup.bash` → `ros2 launch ...`。
+- 真机 MoveIt 启动必须使用 `start_sgr532_moveit_actual.sh`（或经 `onekey.sh` 选择 MoveIt → 实体机械臂）；只读预检使用 `bash start_sgr532_moveit_actual.sh --check`。
 - 不要只 `source install/setup.bash` 后直接启动 MoveIt，否则会重新加载旧混编库。
 - 旧 `install` 仍保留混编库（未覆盖现场可工作的驱动安装）；`install-nxm-abi-fix` 是修复运行链，不要删除。
 - 当前仅重建了 SGR532 MoveIt 启动链所需四个包；`moveit_servo`、`pilz_industrial_motion_planner`、`moveit_hybrid_planning` 等未在本启动链使用的包未重建；若后续启用，需要按同样方法补建 overlay。
@@ -145,3 +140,25 @@ Joint 'joint2' from the starting state is outside bounds by a significant margin
 - 现场启动脚本：`/home/leo/Music/sagittarius_humble_ws/onekey.sh`
 - 现场启动脚本备份：`/home/leo/onekey.sh.nxm-bak-20261225`
 - 历史驱动修复报告：[NXM-M2-A-R1 SGR532 离线驱动修复与真机准入准备](NXM-M2-A-R1-sgr532-offline-fix-report.md)
+
+## 10. 真机连续运动验证准备与当前阻塞（2026-12-25 11:40 CST）
+
+### 10.1 已完成检查（现场只读 + 启动入口 `--check`）
+
+- 已部署驱动/手势 8 个文件 SHA-256 全部与候选 `a6c55b7` 清单一致（`sgr_ros_control`、SDK 节点、gesture_bridge node/policy、gesture_player、control.urdf.xacro、安全头文件）。
+- 启动脚本 `--check` 通过项：四个 MoveIt overlay 包路径、重建的 RViz 插件文件、上述 8 个哈希、`/dev/sagittarius_0 -> /dev/ttyACM0` 可读写、无既有 MoveIt/SDK/`ros2_control_node` 进程。
+- 现场进程：无 SDK/驱动/控制器/MoveIt；`gesture-bridge.service`、`gesture-player.service` 为 active，重启后加载安装目录代码（哈希匹配 a6c55b7），`ROS_DOMAIN_ID=12`、`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`。
+- 手势日志：离线请求记录为 `Gesture dropped (offline): nod`（10:20、10:22、11:23），无离线队列/历史补播；当前 ROS 图中 `/agent_gesture/request` Publisher count=0（但日志显示请求源仍会周期性发送）。10:52:30 有一次在线请求进入 `Playing gesture: nod`，player 29 秒后记录 `Goal acceptance timed out; no goal handle is available to cancel.`，说明请求源仍可能成为并发控制源。
+
+### 10.2 当前阻塞（未进入真机运动）
+
+1. `gesture-bridge.service`、`gesture-player.service` 仍 active，请求源仍会发送 `nod`；未满足唯一控制/手势隔离。启动脚本因此返回 `PREFLIGHT_FAILED`，拒绝启动真机 MoveIt。
+2. 尚未确认现场独立硬件急停/断电有效性、操作者在场、机械臂当前姿态/支撑/空间/空载、低速小范围目标，以及本轮运动授权。
+3. 当前无 SDK/控制器进程，无法只读获取机械臂当前关节姿态；需现场目视确认，或在现场安全确认后启动控制栈读取。
+
+### 10.3 进入真机验证前需要的现场确认
+
+- 允许停止（不删除、不禁用）`gesture-bridge.service` 与 `gesture-player.service`，确认无发布者、无历史队列；
+- 现场确认独立硬件急停/断电、机械臂支撑/空间/空载、当前姿态和人员安全；
+- 操作者明确授权本轮三次连续 Plan and Execute，并通过 RViz 选择安全、低速、小范围、无碰撞目标；
+- 异常时立即独立停止，不自动重试；本轮不执行抓取、不自动回零、不接入大模型直接运动。

@@ -86,10 +86,16 @@ ros2 launch sagittarius_humble_moveit demo.launch.py
 # 确保机械臂已连接
 ls -la /dev/sagittarius*
 
-# 启动控制
+# 只读预检（不启动驱动/机械臂）
+bash start_sgr532_moveit_actual.sh --check
+
+# 启动修复后的 MoveIt + RViz（已含 overlay 和候选驱动校验）
 ./onekey.sh
-# 选择 "2" 启动真实机械臂控制
+# 选择 MoveIt -> 实体机械臂；或直接运行
+bash start_sgr532_moveit_actual.sh
 ```
+
+`start_sgr532_moveit_actual.sh` 固定使用 `ROS_DOMAIN_ID=12`、`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`，按顺序加载 `install` 与 `install-nxm-abi-fix` overlay，并校验候选驱动 `a6c55b7` 哈希、重建的 RViz 插件和 `/dev/sagittarius_0`。手势服务仍活动时默认拒绝启动真机 MoveIt；需先完成现场控制权隔离与硬件急停/人员确认。
 
 ## 机械臂型号
 
