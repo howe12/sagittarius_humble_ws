@@ -327,6 +327,9 @@ start_sagittarius_MoveIt_actual()
 {
 	PROJECTPATH=$(cd `dirname $0`; pwd)
 	source ${PROJECTPATH}/install/setup.bash
+	if [ -f "${PROJECTPATH}/install-nxm-abi-fix/setup.bash" ]; then
+		source "${PROJECTPATH}/install-nxm-abi-fix/setup.bash"
+	fi
 	print_command "ros2 launch sagittarius_moveit demo_true.launch.py robot_model:=${ARM_TYPE} device_type:=actual"
 	ros2 launch sagittarius_moveit demo_true.launch.py robot_model:=${ARM_TYPE} device_type:=actual
 }
@@ -336,6 +339,9 @@ start_sagittarius_MoveIt_simulation()
 {
 	PROJECTPATH=$(cd `dirname $0`; pwd)
 	source ${PROJECTPATH}/install/setup.bash
+	if [ -f "${PROJECTPATH}/install-nxm-abi-fix/setup.bash" ]; then
+		source "${PROJECTPATH}/install-nxm-abi-fix/setup.bash"
+	fi
 	print_command "ros2 launch sagittarius_humble_moveit demo.launch.py"
 	ros2 launch sagittarius_humble_moveit demo.launch.py
 }
@@ -785,4 +791,3 @@ case "$num" in
 	echo -e "${Error} 请输入正确的数字 "
 	;;
 esac
-
