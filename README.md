@@ -99,6 +99,16 @@ bash start_sgr532_moveit_actual.sh
 
 2026-12-25 真机验证结果：同一 `move_group` 进程连续 3 次小范围 Plan and Execute 成功（`status=4`、`error_code=1`、关节到位、无崩溃），RViz 插件正常加载；详见 [MoveIt ABI 修复与真机验证记录](docs/NXM-MOVEIT2-ABI-fix-20261225.md) §11。
 
+### SGR532 夹爪与固定点位示教 API（NXM-M2）
+
+可复用 Python 接口位于 `tools/sgr532/sgr532_motion_api.py`，现场部署于 `/home/leo/Music/sagittarius_humble_ws/tools/sgr532/`，提供：
+
+`get_robot_state`、`get_joint_positions`、`get_end_effector_pose`、`save_pose`、`move_to_saved_pose`、`gripper_open`、`gripper_close`、`stop_motion`。
+
+手臂运动接口先执行六关节全约束的 `plan_only`，校验完整六关节规划轨迹后，通过 `/execute_trajectory` 执行同一条已检查轨迹；超时/取消会读回实际状态且不自动重试。夹爪接口仅命令 `joint_gripper_left`，首次空载闭合采用保守目标 `-0.016 m`（SDK raw 上限 588 对应的有效范围约 `[-0.01699, 0] m`，与 SRDF `close=-0.028` 存在冲突，待现场授权实测确认）。
+
+**当前只完成代码、离线测试与现场只读验证；真实夹爪开合和两个示教点往返等待现场确认授权后执行。** 详细链路证据、调用示例、安全边界和授权清单见 [夹爪与固定点位示教交接说明](docs/NXM-M2-sgr532-gripper-teaching-20261225.md)。
+
 ## 机械臂型号
 
 - **SGR532** - 6轴协作机械臂
@@ -119,6 +129,7 @@ bash start_sgr532_moveit_actual.sh
 - MoveIt配置: `src/Sag_Moveit/sagittarius_humble_moveit/`
 - URDF模型: `src/Sag_Bringup/sagittarius_descriptions/urdf/`
 - MoveIt 2.7.4 ABI 修复与真机启动集成说明: [docs/NXM-MOVEIT2-ABI-fix-20261225.md](docs/NXM-MOVEIT2-ABI-fix-20261225.md)
+- 夹爪与固定点位示教 API/交接说明: [docs/NXM-M2-sgr532-gripper-teaching-20261225.md](docs/NXM-M2-sgr532-gripper-teaching-20261225.md)
 
 ## 联系支持
 

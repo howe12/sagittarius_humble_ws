@@ -1,0 +1,114 @@
+{
+  "all_methods_callable": true,
+  "joint_positions": {
+    "joint1": -0.19896753472735357,
+    "joint2": 0.39269908169872414,
+    "joint3": 0.020943951023931956,
+    "joint4": 0.06981317007977318,
+    "joint5": -1.6493361431346414,
+    "joint6": -0.11344640137963141,
+    "joint_gripper_left": 0.0,
+    "joint_gripper_right": 0.0
+  },
+  "state_robot_model": "sgr532",
+  "state_reference_frame": "sgr532/base_link",
+  "state_ee_frame": "sgr532/link_grasping_frame",
+  "state_gripper_state": {
+    "nominal_state": "open",
+    "left_m": 0.0,
+    "right_m": 0.0,
+    "effective_range_m": [
+      -0.016986666666666667,
+      0.0
+    ],
+    "urdf_range_m": [
+      -0.034,
+      0.0
+    ],
+    "model_full_opening_m": 0.046
+  },
+  "ee_pose": {
+    "reference_frame": "sgr532/base_link",
+    "child_frame": "sgr532/link_grasping_frame",
+    "position_m": {
+      "x": 0.19846992449543316,
+      "y": 0.023096135021863678,
+      "z": 0.26051651632494854
+    },
+    "orientation_xyzw": {
+      "x": -0.02908758722707612,
+      "y": 0.5762597625795454,
+      "z": 0.018470938851335945,
+      "w": 0.8165399088342367
+    },
+    "rpy_rad": [
+      -0.07828846998403055,
+      1.2289959576498204,
+      -0.01002300959864842
+    ]
+  },
+  "idle_stop": {
+    "ok": true,
+    "action": "stop_motion",
+    "cancel_requested": false,
+    "active_action": null,
+    "still_active": false,
+    "actual_state": {
+      "joint_positions": {
+        "joint1": -0.19896753472735357,
+        "joint2": 0.39269908169872414,
+        "joint3": 0.020943951023931956,
+        "joint4": 0.06981317007977318,
+        "joint5": -1.6493361431346414,
+        "joint6": -0.11344640137963141,
+        "joint_gripper_left": 0.0,
+        "joint_gripper_right": 0.0
+      },
+      "arm_joint_positions": {
+        "joint1": -0.19896753472735357,
+        "joint2": 0.39269908169872414,
+        "joint3": 0.020943951023931956,
+        "joint4": 0.06981317007977318,
+        "joint5": -1.6493361431346414,
+        "joint6": -0.11344640137963141
+      },
+      "gripper_joint_positions": {
+        "joint_gripper_left": 0.0,
+        "joint_gripper_right": 0.0
+      }
+    },
+    "note": "software cancel only; use the independent hardware emergency stop for physical safety"
+  },
+  "saved_pose_key_fields": [
+    "created_at",
+    "end_effector_pose",
+    "gripper",
+    "joint_names",
+    "joint_positions",
+    "joint_positions_rad",
+    "name",
+    "reference_frame",
+    "robot_model"
+  ],
+  "saved_pose_file_contains_name": true,
+  "saved_pose_created_at": "2026-12-25T04:44:49+00:00",
+  "saved_pose_joint_names": [
+    "joint1",
+    "joint2",
+    "joint3",
+    "joint4",
+    "joint5",
+    "joint6"
+  ],
+  "saved_pose_gripper": {
+    "joint_names": [
+      "joint_gripper_left",
+      "joint_gripper_right"
+    ],
+    "positions_m": {
+      "joint_gripper_left": 0.0,
+      "joint_gripper_right": 0.0
+    },
+    "nominal_state": "open"
+  }
+}
