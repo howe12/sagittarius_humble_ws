@@ -97,6 +97,8 @@ bash start_sgr532_moveit_actual.sh
 
 `start_sgr532_moveit_actual.sh` 固定使用 `ROS_DOMAIN_ID=12`、`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`，按顺序加载 `install` 与 `install-nxm-abi-fix` overlay，并校验候选驱动 `a6c55b7` 哈希、重建的 RViz 插件和 `/dev/sagittarius_0`。手势服务仍活动时默认拒绝启动真机 MoveIt；需先完成现场控制权隔离与硬件急停/人员确认。
 
+2026-12-25 真机验证结果：同一 `move_group` 进程连续 3 次小范围 Plan and Execute 成功（`status=4`、`error_code=1`、关节到位、无崩溃），RViz 插件正常加载；详见 [MoveIt ABI 修复与真机验证记录](docs/NXM-MOVEIT2-ABI-fix-20261225.md) §11。
+
 ## 机械臂型号
 
 - **SGR532** - 6轴协作机械臂

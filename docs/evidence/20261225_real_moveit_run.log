@@ -1,0 +1,230 @@
+== NXM SGR532 MoveIt actual startup preflight ==
+workspace=/home/leo/Music/sagittarius_humble_ws
+ROS_DOMAIN_ID=12 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=0
+OK: overlay package moveit_ros_planning -> /home/leo/Music/sagittarius_humble_ws/install-nxm-abi-fix/moveit_ros_planning
+OK: overlay package moveit_ros_planning_interface -> /home/leo/Music/sagittarius_humble_ws/install-nxm-abi-fix/moveit_ros_planning_interface
+OK: overlay package moveit_ros_perception -> /home/leo/Music/sagittarius_humble_ws/install-nxm-abi-fix/moveit_ros_perception
+OK: overlay package moveit_ros_visualization -> /home/leo/Music/sagittarius_humble_ws/install-nxm-abi-fix/moveit_ros_visualization
+OK: rebuilt RViz plugin present: /home/leo/Music/sagittarius_humble_ws/install-nxm-abi-fix/moveit_ros_visualization/lib/libmoveit_motion_planning_rviz_plugin_core.so.2.7.4
+OK: candidate a6c55b7 hash: sgr_ros_control/lib/libsgr_ros_control.so
+OK: candidate a6c55b7 hash: sdk_sagittarius_arm/lib/sdk_sagittarius_arm/sdk_sagittarius_arm_node
+OK: candidate a6c55b7 hash: gesture_bridge/lib/python3.10/site-packages/gesture_bridge/node.py
+OK: candidate a6c55b7 hash: gesture_bridge/lib/python3.10/site-packages/gesture_bridge/policy.py
+OK: candidate a6c55b7 hash: sagittarius_robot_control/lib/python3.10/site-packages/sagittarius_robot_control/gesture_player.py
+OK: candidate a6c55b7 hash: sagittarius_descriptions/share/sagittarius_descriptions/urdf/control.urdf.xacro
+OK: candidate a6c55b7 hash: sgr_ros_control/include/sgr_ros_control/sgr_hardware_interface.hpp
+OK: candidate a6c55b7 hash: sgr_ros_control/include/sgr_ros_control/sgr_safety_utils.hpp
+OK: /dev/sagittarius_0 -> /dev/ttyACM0 (read/write)
+OK: no existing MoveIt/SDK/ros2_control process
+OK: gesture-bridge/gesture-player are not active
+PREFLIGHT_OK
+Starting SGR532 real-arm MoveIt + RViz (ROS_DOMAIN_ID=12, rmw_cyclonedds_cpp)...
+[INFO] [launch]: All log files can be found below /home/leo/.ros/log/2026-12-25-11-45-17-422871-leo-131489
+[INFO] [launch]: Default logging verbosity is set to INFO
+PathJoinSubstitution('FindPackageShare(pkg='sagittarius_moveit'), 'config'')
+[INFO] [sdk_sagittarius_arm_node-1]: process started with pid [131585]
+[INFO] [move_group-2]: process started with pid [131587]
+[INFO] [rviz2-3]: process started with pid [131589]
+[INFO] [ros2_control_node-4]: process started with pid [131591]
+[INFO] [spawner-5]: process started with pid [131593]
+[INFO] [spawner-6]: process started with pid [131595]
+[INFO] [robot_state_publisher-7]: process started with pid [131597]
+[sdk_sagittarius_arm_node-1] [0msgr_init_parameters[0m
+[ros2_control_node-4] [33m[Deprecated] Passing the robot description parameter directly to the control_manager node is deprecated. Use '~/robot_description' topic from 'robot_state_publisher' instead.[0m
+[ros2_control_node-4] [0mLoading hardware 'SgrHardwareInterface' [0m
+[ros2_control_node-4] [0mInitialize hardware 'SgrHardwareInterface' [0m
+[move_group-2] [33mFalling back to using the the move_group node namespace (deprecated behavior).[0m
+[move_group-2] [0mLoaded robot model in 0.00712458 seconds[0m
+[move_group-2] [0mLoading robot model 'sgr532'...[0m
+[move_group-2] [0mNo root/virtual joint specified in SRDF. Assuming fixed joint[0m
+[move_group-2] [0mJoint weights for group 'sagittarius_arm': 1 1 1 1 1 1[0m
+[move_group-2] [0mPublishing maintained planning scene on 'monitored_planning_scene'[0m
+[move_group-2] [0mListening to '/sgr532/joint_states' for joint states[0m
+[move_group-2] [0mListening to joint states on topic '/sgr532/joint_states'[0m
+[move_group-2] [0mListening to '/attached_collision_object' for attached collision objects[0m
+[move_group-2] [0mStarting planning scene monitor[0m
+[move_group-2] [0mListening to '/planning_scene'[0m
+[move_group-2] [0mStarting world geometry update monitor for collision objects, attached objects, octomap updates.[0m
+[move_group-2] [0mListening to 'collision_object'[0m
+[move_group-2] [0mListening to 'planning_scene_world' for planning scene world geometry[0m
+[move_group-2] [33mResolution not specified for Octomap. Assuming resolution = 0.1 instead[0m
+[move_group-2] [31mNo sensor plugin specified for octomap updater ; ignoring.[0m
+[move_group-2] [0mSkipping octomap updater plugin ''[0m
+[move_group-2] [0mUsing planning interface 'OMPL'[0m
+[move_group-2] [0mUsing planning request adapter 'Add Time Optimal Parameterization'[0m
+[move_group-2] [0mUsing planning request adapter 'Fix Workspace Bounds'[0m
+[move_group-2] [0mUsing planning request adapter 'Fix Start State Bounds'[0m
+[move_group-2] [0mUsing planning request adapter 'Fix Start State In Collision'[0m
+[move_group-2] [0mUsing planning request adapter 'Fix Start State Path Constraints'[0m
+[move_group-2] [0mAdded FollowJointTrajectory controller for /sgr532/arm_controller[0m
+[move_group-2] [0mAdded FollowJointTrajectory controller for /sgr532/gripper_controller[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0mTrajectory execution is managing controllers[0m
+[move_group-2] [0mMoveGroup debug mode is ON[0m
+[move_group-2] [0m
+[move_group-2] 
+[move_group-2] ********************************************************
+[move_group-2] * MoveGroup using: 
+[move_group-2] *     - ApplyPlanningSceneService
+[move_group-2] *     - ClearOctomapService
+[move_group-2] *     - CartesianPathService
+[move_group-2] *     - ExecuteTrajectoryAction
+[move_group-2] *     - GetPlanningSceneService
+[move_group-2] *     - KinematicsService
+[move_group-2] *     - MoveAction
+[move_group-2] *     - MotionPlanService
+[move_group-2] *     - QueryPlannersService
+[move_group-2] *     - StateValidationService
+[move_group-2] ********************************************************
+[move_group-2] [0m
+[move_group-2] [0mMoveGroup context using planning plugin ompl_interface/OMPLPlanner[0m
+[move_group-2] [0mMoveGroup context initialization complete[0m
+[move_group-2] [96mLoading 'move_group/ApplyPlanningSceneService'...[0m
+[move_group-2] [96mLoading 'move_group/ClearOctomapService'...[0m
+[move_group-2] [96mLoading 'move_group/MoveGroupCartesianPathService'...[0m
+[move_group-2] [96mLoading 'move_group/MoveGroupExecuteTrajectoryAction'...[0m
+[move_group-2] [96mLoading 'move_group/MoveGroupGetPlanningSceneService'...[0m
+[move_group-2] [96mLoading 'move_group/MoveGroupKinematicsService'...[0m
+[move_group-2] [96mLoading 'move_group/MoveGroupMoveAction'...[0m
+[move_group-2] [96mLoading 'move_group/MoveGroupPlanService'...[0m
+[move_group-2] [96mLoading 'move_group/MoveGroupQueryPlannersService'...[0m
+[move_group-2] [96mLoading 'move_group/MoveGroupStateValidationService'...[0m
+[move_group-2] 
+[move_group-2] [92mYou can start planning now![0m
+[move_group-2] 
+[spawner-5] [0mwaiting for service /sgr532/controller_manager/list_controllers to become available...[0m
+[spawner-6] [0mwaiting for service /sgr532/controller_manager/list_controllers to become available...[0m
+[sdk_sagittarius_arm_node-1] [33marm_vel is 1000[0m
+[sdk_sagittarius_arm_node-1] [33marm_acceleration is 5[0m
+[sdk_sagittarius_arm_node-1] 使用波特率：1000000
+[sdk_sagittarius_arm_node-1] open serial: /dev/sagittarius_0 successful!
+[sdk_sagittarius_arm_node-1] SetArmVel: 1000
+[sdk_sagittarius_arm_node-1] SetArmAcc: 5
+[sdk_sagittarius_arm_node-1] [0mservo_torque1=1000[0m
+[sdk_sagittarius_arm_node-1] [0mservo_torque2=1000[0m
+[sdk_sagittarius_arm_node-1] [0mservo_torque3=1000[0m
+[sdk_sagittarius_arm_node-1] [0mservo_torque4=1000[0m
+[sdk_sagittarius_arm_node-1] [0mservo_torque5=1000[0m
+[sdk_sagittarius_arm_node-1] [0mservo_torque6=1000[0m
+[sdk_sagittarius_arm_node-1] [0mservo_torque7=1000[0m
+[sdk_sagittarius_arm_node-1] [0marm_get_robot_info is called [0m
+[ros2_control_node-4] [0mSuccessful initialization of hardware 'SgrHardwareInterface'[0m
+[ros2_control_node-4] [0m'configure' hardware 'SgrHardwareInterface' [0m
+[ros2_control_node-4] [0mSuccessful 'configure' of hardware 'SgrHardwareInterface'[0m
+[ros2_control_node-4] [0m'activate' hardware 'SgrHardwareInterface' [0m
+[ros2_control_node-4] [0mSuccessful 'activate' of hardware 'SgrHardwareInterface'[0m
+[ros2_control_node-4] [0mupdate rate is 10 Hz[0m
+[ros2_control_node-4] [0mSpawning controller_manager RT thread with scheduler priority: 50[0m
+[ros2_control_node-4] [33mCould not enable FIFO RT scheduling policy: with error number <1>(Operation not permitted). See [https://control.ros.org/master/doc/ros2_control/controller_manager/doc/userdoc.html] for details on how to enable realtime scheduling.[0m
+[ros2_control_node-4] [0mLoading controller 'arm_controller'[0m
+[ros2_control_node-4] [33m[Deprecated]: "allow_nonzero_velocity_at_trajectory_end" is set to true. The default behavior will change to false.[0m
+[spawner-5] [0m[94mLoaded [1marm_controller[0m[0m
+[ros2_control_node-4] [0mLoading controller 'gripper_controller'[0m
+[ros2_control_node-4] [33m[Deprecated]: "allow_nonzero_velocity_at_trajectory_end" is set to true. The default behavior will change to false.[0m
+[ros2_control_node-4] [0mConfiguring controller 'arm_controller'[0m
+[ros2_control_node-4] [0mNo specific joint names are used for command interfaces. Using 'joints' parameter.[0m
+[ros2_control_node-4] [0mCommand interfaces are [position] and state interfaces are [position].[0m
+[ros2_control_node-4] [0mUsing 'splines' interpolation method.[0m
+[ros2_control_node-4] [0mController state will be published at 50.00 Hz.[0m
+[spawner-6] [0m[94mLoaded [1mgripper_controller[0m[0m
+[ros2_control_node-4] [0mAction status changes will be monitored at 20.00 Hz.[0m
+[ros2_control_node-4] [0mConfiguring controller 'gripper_controller'[0m
+[ros2_control_node-4] [0mNo specific joint names are used for command interfaces. Using 'joints' parameter.[0m
+[ros2_control_node-4] [0mCommand interfaces are [position] and state interfaces are [position].[0m
+[ros2_control_node-4] [0mUsing 'splines' interpolation method.[0m
+[ros2_control_node-4] [0mController state will be published at 50.00 Hz.[0m
+[ros2_control_node-4] [0mAction status changes will be monitored at 20.00 Hz.[0m
+[spawner-5] [0m[92mConfigured and activated [1marm_controller[0m[0m
+[spawner-6] [0m[92mConfigured and activated [1mgripper_controller[0m[0m
+[INFO] [spawner-5]: process has finished cleanly [pid 131593]
+[INFO] [spawner-6]: process has finished cleanly [pid 131595]
+[move_group-2] [0mReceived request[0m
+[move_group-2] [0mexecuting..[0m
+[move_group-2] [0mPlanning request received for MoveGroup action. Forwarding to planning pipeline.[0m
+[move_group-2] [31mFound empty JointState message[0m
+[move_group-2] [31mFound empty JointState message[0m
+[move_group-2] [31mFound empty JointState message[0m
+[move_group-2] [31mFound empty JointState message[0m
+[move_group-2] [0mPlanner configuration 'sagittarius_arm' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-2] [33mThe planner plugin did not fill out the 'planner_id' field of the MotionPlanResponse. Setting it to the planner ID name of the MotionPlanRequest assuming that the planner plugin does warn you if it does not use the requested planner.[0m
+[move_group-2] [0mMotion plan was computed successfully.[0m
+[move_group-2] [0mReceived request[0m
+[move_group-2] [0mexecuting..[0m
+[move_group-2] [0mPlanning request received for MoveGroup action. Forwarding to planning pipeline.[0m
+[move_group-2] [31mFound empty JointState message[0m
+[move_group-2] [31mFound empty JointState message[0m
+[move_group-2] [31mFound empty JointState message[0m
+[move_group-2] [31mFound empty JointState message[0m
+[move_group-2] [0mPlanner configuration 'sagittarius_arm' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-2] [33mThe planner plugin did not fill out the 'planner_id' field of the MotionPlanResponse. Setting it to the planner ID name of the MotionPlanRequest assuming that the planner plugin does warn you if it does not use the requested planner.[0m
+[move_group-2] [0mMotion plan was computed successfully.[0m
+[move_group-2] [0mReceived request[0m
+[move_group-2] [0mexecuting..[0m
+[move_group-2] [0mCombined planning and execution request received for MoveGroup action. Forwarding to planning and execution pipeline.[0m
+[move_group-2] [33mExecution of motions should always start at the robot's current state. Ignoring the state supplied as start state in the motion planning request[0m
+[move_group-2] [33mExecution of motions should always start at the robot's current state. Ignoring the state supplied as difference in the planning scene diff[0m
+[move_group-2] [0mPlanning attempt 1 of at most 1[0m
+[move_group-2] [0mPlanner configuration 'sagittarius_arm' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-2] [33mThe planner plugin did not fill out the 'planner_id' field of the MotionPlanResponse. Setting it to the planner ID name of the MotionPlanRequest assuming that the planner plugin does warn you if it does not use the requested planner.[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0mValidating trajectory with allowed_start_tolerance 0.01[0m
+[move_group-2] [0mStarting trajectory execution ...[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0msending trajectory to /sgr532/arm_controller[0m
+[ros2_control_node-4] [0mReceived new action goal[0m
+[ros2_control_node-4] [0mAccepted new action goal[0m
+[move_group-2] [0m/sgr532/arm_controller started execution[0m
+[move_group-2] [0mGoal request accepted![0m
+[ros2_control_node-4] [0mGoal reached, success![0m
+[move_group-2] [0mController '/sgr532/arm_controller' successfully finished[0m
+[move_group-2] [0mCompleted trajectory execution with status SUCCEEDED ...[0m
+[move_group-2] [0mSolution was found and executed.[0m
+[move_group-2] [0mReceived request[0m
+[move_group-2] [0mexecuting..[0m
+[move_group-2] [0mCombined planning and execution request received for MoveGroup action. Forwarding to planning and execution pipeline.[0m
+[move_group-2] [33mExecution of motions should always start at the robot's current state. Ignoring the state supplied as start state in the motion planning request[0m
+[move_group-2] [33mExecution of motions should always start at the robot's current state. Ignoring the state supplied as difference in the planning scene diff[0m
+[move_group-2] [0mPlanning attempt 1 of at most 1[0m
+[move_group-2] [0mPlanner configuration 'sagittarius_arm' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-2] [33mThe planner plugin did not fill out the 'planner_id' field of the MotionPlanResponse. Setting it to the planner ID name of the MotionPlanRequest assuming that the planner plugin does warn you if it does not use the requested planner.[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0mValidating trajectory with allowed_start_tolerance 0.01[0m
+[move_group-2] [0mStarting trajectory execution ...[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0msending trajectory to /sgr532/arm_controller[0m
+[ros2_control_node-4] [0mReceived new action goal[0m
+[ros2_control_node-4] [0mAccepted new action goal[0m
+[move_group-2] [0m/sgr532/arm_controller started execution[0m
+[move_group-2] [0mGoal request accepted![0m
+[ros2_control_node-4] [0mGoal reached, success![0m
+[move_group-2] [0mController '/sgr532/arm_controller' successfully finished[0m
+[move_group-2] [0mCompleted trajectory execution with status SUCCEEDED ...[0m
+[move_group-2] [0mSolution was found and executed.[0m
+[move_group-2] [0mReceived request[0m
+[move_group-2] [0mexecuting..[0m
+[move_group-2] [0mCombined planning and execution request received for MoveGroup action. Forwarding to planning and execution pipeline.[0m
+[move_group-2] [33mExecution of motions should always start at the robot's current state. Ignoring the state supplied as start state in the motion planning request[0m
+[move_group-2] [33mExecution of motions should always start at the robot's current state. Ignoring the state supplied as difference in the planning scene diff[0m
+[move_group-2] [0mPlanning attempt 1 of at most 1[0m
+[move_group-2] [0mPlanner configuration 'sagittarius_arm' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.[0m
+[move_group-2] [33mThe planner plugin did not fill out the 'planner_id' field of the MotionPlanResponse. Setting it to the planner ID name of the MotionPlanRequest assuming that the planner plugin does warn you if it does not use the requested planner.[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0mValidating trajectory with allowed_start_tolerance 0.01[0m
+[move_group-2] [0mStarting trajectory execution ...[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0mReturned 2 controllers in list[0m
+[move_group-2] [0msending trajectory to /sgr532/arm_controller[0m
+[move_group-2] [0m/sgr532/arm_controller started execution[0m
+[move_group-2] [0mGoal request accepted![0m
+[ros2_control_node-4] [0mReceived new action goal[0m
+[ros2_control_node-4] [0mAccepted new action goal[0m
+[ros2_control_node-4] [0mGoal reached, success![0m
+[move_group-2] [0mController '/sgr532/arm_controller' successfully finished[0m
+[move_group-2] [0mCompleted trajectory execution with status SUCCEEDED ...[0m
+[move_group-2] [0mSolution was found and executed.[0m

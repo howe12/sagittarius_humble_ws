@@ -2,8 +2,8 @@
 
 > 日期：2026-12-25（Asia/Shanghai）
 > 现场主机：`192.168.0.16`，工作区 `/home/leo/Music/sagittarius_humble_ws`
-> 状态：**根因已确认；隔离 overlay 修复与 fake hardware 验收通过；真机 `onekey.sh` 已接入 overlay，现场重启后连续执行正常。**
-> 本轮未从本仓库启动真实驱动或发送真实机械臂运动指令；真机执行结果由现场用户确认。
+> 状态：**根因已确认；隔离 overlay 修复与 fake hardware 验收通过；真机启动入口已接入 overlay；2026-12-25 真机已完成同进程连续 3 次 Plan and Execute，RViz 插件正常运行。**
+> 真机运动由授权操作者确认后执行；本轮未执行抓取、自动回零或大模型直接运动控制。
 
 ## 1. 结论摘要
 
@@ -141,7 +141,9 @@ Joint 'joint2' from the starting state is outside bounds by a significant margin
 - 现场启动脚本备份：`/home/leo/onekey.sh.nxm-bak-20261225`
 - 历史驱动修复报告：[NXM-M2-A-R1 SGR532 离线驱动修复与真机准入准备](NXM-M2-A-R1-sgr532-offline-fix-report.md)
 
-## 10. 真机连续运动验证准备与当前阻塞（2026-12-25 11:40 CST）
+## 10. 真机连续运动验证准备记录（2026-12-25 11:40 CST）
+
+> 以下为验证前状态；11:43 后按授权停止手势服务并完成真机验证，最终结果见第 11 节。
 
 ### 10.1 已完成检查（现场只读 + 启动入口 `--check`）
 
@@ -162,3 +164,45 @@ Joint 'joint2' from the starting state is outside bounds by a significant margin
 - 现场确认独立硬件急停/断电、机械臂支撑/空间/空载、当前姿态和人员安全；
 - 操作者明确授权本轮三次连续 Plan and Execute，并通过 RViz 选择安全、低速、小范围、无碰撞目标；
 - 异常时立即独立停止，不自动重试；本轮不执行抓取、不自动回零、不接入大模型直接运动。
+
+## 11. 真机连续运动验证结果（2026-12-25）
+
+### 11.1 启动与运行时确认
+
+- 按授权停止 `gesture-bridge.service`、`gesture-player.service`（未删除、未禁用），确认无手势进程；重新执行 `start_sgr532_moveit_actual.sh --check` 得到 `PREFLIGHT_OK`。
+- 通过 `start_sgr532_moveit_actual.sh` 启动真机 MoveIt + RViz；同一 `move_group` 进程（PID 131587）持续运行，RViz PID 131589、SDK、`ros2_control_node` 正常；环境为 `ROS_DOMAIN_ID=12`、`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`、`ROS_LOCALHOST_ONLY=0`。
+- 运行时 `/proc/<pid>/maps` 确认 `move_group` 加载 overlay 的 `libmoveit_plan_execution.so`、`libmoveit_planning_scene_monitor.so`；RViz 加载 overlay 的 `libmoveit_motion_planning_rviz_plugin_core.so`、`libmoveit_motion_planning_rviz_plugin.so`、`libmoveit_planning_scene_rviz_plugin_core.so`。
+- RViz 成功启动并加载 `sgr_moveit.rviz`；展开 MotionPlanning 面板与 Joints 标签，确认 Planning Group `sagittarius_arm`、Velocity Scaling 0.10、Accel Scaling 0.10。按用户指示，实际运动改由直接 ROS 2 action 接口触发，未点击 RViz 的 Plan & Execute 按钮；RViz 全程保持运行，未崩溃。
+- 安全预检：仅约束 `joint6` 的 `plan_only` 产生大幅其他关节运动（joint1 最大 2.1576 rad、joint3 最大 1.0629 rad 等），未执行；改为同时约束 6 个关节（其余关节保持在当前值±0.03 rad，joint6±0.01 rad）后，`plan_only` 轨迹 5 点、各关节最大偏移均不超过 0.047 rad，随后才执行。
+
+### 11.2 三次真实 Plan and Execute
+
+三次目标均为 `joint6` 的小幅变化（同时约束其余 5 关节在起始值±0.03 rad），速度/加速度缩放 0.10、规划尝试 10、规划时间 5.0 s。结果均为 `GoalStatus.STATUS_SUCCEEDED`（status=4）、`error_code=1`，同一 `move_group` 进程存活。
+
+| 次数 | joint6 目标（rad） | 轨迹点数 | 轨迹最大关节偏移（rad） | 执行后 joint6（rad） | 到位/进程 |
+|---|---|---|---|---|---|
+| 1 | -0.10 | 5 | j1 0.0058, j2 0.0063, j3 0.0017, j4 0.0142, j5 0.0242, j6 0.0480 | -0.1082 | reached=True, alive=True |
+| 2 | -0.20 | 6 | j1 0.0014, j2 0.0229, j3 0.0109, j4 0.0022, j5 0.0128, j6 0.0974 | -0.1972 | reached=True, alive=True |
+| 3 | -0.12 | 6 | j1 0.0211, j2 0.0016, j3 0.0058, j4 0.0112, j5 0.0007, j6 0.0838 | -0.1361 | reached=True, alive=True |
+
+起始关节状态：joint1=-0.1798、joint2=0.4433、joint3=0.0750、joint4=0.0768、joint5=-1.6546、joint6=-0.1518 rad。三次执行后关节状态持续更新，收尾读取 joint6=-0.1134 rad（位于目标容差内），所有关节均在 URDF 限位内。
+
+日志证据：`/tmp/nxm_real_run_20261225.log`（已归档为 `docs/evidence/20261225_real_moveit_run.log`）中同一进程连续出现 3 次 `Received request`、3 次 `Goal reached, success!`、3 次 `Completed trajectory execution with status SUCCEEDED ...`、3 次 `Solution was found and executed.`；无 `free(): invalid pointer`、无 `process has died`、无 ERROR（错误扫描为空）。最终 `move_group` PID 仍为 131587。
+
+直接动作测试客户端：`tools/sgr532/real_moveit_test_client.py`（支持 `plan-check` 与授权后的 `run`；仅用于本轮验证与复现，不是生产控制器）。
+
+### 11.3 当前可复用运动接口
+
+启动后的现场接口：
+
+- `/move_action` — `moveit_msgs/action/MoveGroup`（本轮三次 Plan and Execute 使用）
+- `/execute_trajectory` — `moveit_msgs/action/ExecuteTrajectory`
+- `/sgr532/arm_controller/follow_joint_trajectory` — `control_msgs/action/FollowJointTrajectory`
+- `/sgr532/gripper_controller/follow_joint_trajectory` — `control_msgs/action/FollowJointTrajectory`
+- `/recognize_objects` — `object_recognition_msgs/action/ObjectRecognition`
+
+### 11.4 收尾状态与下一阶段
+
+- `gesture-bridge.service` 与 `gesture-player.service` 保持停止（未删除、未禁用），无手势进程；后续真机运动期间不应恢复手势服务，除非另行授权。
+- MoveIt、RViz、SDK、`ros2_control_node` 在验证结束时仍保持运行并维持当前关节位置；本轮未触发急停，未执行夹爪动作、自动回零、自主抓取或大模型直接运动控制。
+- 基于本轮结果，基础 `move_group` 连续规划执行链路已可用于进入夹爪与固定点位示教阶段；下一阶段仍需按现场安全流程确认夹爪动作空间、速度/限值、示教点位和授权，不能把本轮结果视为夹爪或视觉抓取已验证。
