@@ -110,6 +110,7 @@ ls -la /dev/sagittarius*
 - 机械臂SDK: `src/Sag_Bringup/sdk_sagittarius_arm/`
 - MoveIt配置: `src/Sag_Moveit/sagittarius_humble_moveit/`
 - URDF模型: `src/Sag_Bringup/sagittarius_descriptions/urdf/`
+- MoveIt 2.7.4 ABI 修复与真机启动集成说明: [docs/NXM-MOVEIT2-ABI-fix-20261225.md](docs/NXM-MOVEIT2-ABI-fix-20261225.md)
 
 ## 联系支持
 
