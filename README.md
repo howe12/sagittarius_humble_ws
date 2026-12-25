@@ -105,9 +105,9 @@ bash start_sgr532_moveit_actual.sh
 
 `get_robot_state`、`get_joint_positions`、`get_end_effector_pose`、`save_pose`、`move_to_saved_pose`、`gripper_open`、`gripper_close`、`stop_motion`。
 
-手臂运动接口先执行六关节全约束的 `plan_only`，校验完整六关节规划轨迹后，通过 `/execute_trajectory` 执行同一条已检查轨迹；超时/取消会读回实际状态且不自动重试。夹爪接口仅命令 `joint_gripper_left`，首次空载闭合采用保守目标 `-0.016 m`（SDK raw 上限 588 对应的有效范围约 `[-0.01699, 0] m`，与 SRDF `close=-0.028` 存在冲突，待现场授权实测确认）。
+手臂运动接口先执行六关节全约束的 `plan_only`，校验完整六关节规划轨迹后，通过 `/execute_trajectory` 执行同一条已检查轨迹；执行后等待稳定窗口并要求最终六关节偏差在 `0.03 rad` 内（规划终点校验为 `0.02 rad`），超时/取消会读回实际状态且不自动重试。夹爪接口仅命令 `joint_gripper_left`，首次空载闭合采用保守目标 `-0.016 m`（SDK raw 上限 588 对应的有效范围约 `[-0.01699, 0] m`，与 SRDF `close=-0.028` 存在冲突，未验证更深范围）。
 
-**当前只完成代码、离线测试与现场只读验证；真实夹爪开合和两个示教点往返等待现场确认授权后执行。** 详细链路证据、调用示例、安全边界和授权清单见 [夹爪与固定点位示教交接说明](docs/NXM-M2-sgr532-gripper-teaching-20261225.md)。
+**2026-12-25 13:42–13:47 CST 现场授权测试已完成**：一次空载夹爪闭合/张开，以及 `teach_a`/`teach_b` 两点 A→B→A 往返；实际结果（包括夹爪反馈约 `-0.014242 m`、B→A 最大稳态偏差 `0.022689 rad`、未自动重试、最终点位与证据）见 [夹爪与固定点位示教交接说明](docs/NXM-M2-sgr532-gripper-teaching-20261225.md) §4.3。
 
 ## 机械臂型号
 

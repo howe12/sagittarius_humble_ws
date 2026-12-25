@@ -1,0 +1,94 @@
+== time ==
+Fri Dec 25 01:48:01 PM CST 2026
+== stack ==
+131585 /home/leo/Music/sagittarius_humble_ws/install/sdk_sagittarius_arm/lib/sdk_sagittarius_arm/sdk_sagittarius_arm_nod
+131587 /home/leo/Music/sagittarius_humble_ws/install/moveit_ros_move_group/lib/moveit_ros_move_group/move_group --ros-ar
+131589 /opt/ros/humble/lib/rviz2/rviz2 -d /home/leo/Music/sagittarius_humble_ws/install/sagittarius_moveit/share/sagitta
+131591 /opt/ros/humble/lib/controller_manager/ros2_control_node --ros-args -r __ns:=/sgr532 --params-file /tmp/launch_pa
+== gesture ==
+inactive
+failed
+== controllers ==
+[92marm_controller    [0m joint_trajectory_controller/JointTrajectoryController  [92mactive[0m
+[92mgripper_controller[0m joint_trajectory_controller/JointTrajectoryController  [92mactive[0m
+== final joint states ==
+header:
+  stamp:
+    sec: 1798177683
+    nanosec: 313164762
+  frame_id: ''
+name:
+- joint1
+- joint2
+- joint3
+- joint4
+- joint5
+- joint6
+- joint_gripper_left
+- joint_gripper_right
+position:
+- -0.20420352248333656
+- 0.37175513067479216
+- -0.0017453292519943296
+- 0.0645771823237902
+- -1.6441001553786583
+- -0.10821041362364843
+- 0.0
+- 0.0
+velocity: []
+effort: []
+---
+== saved pose names ==
+['teach_a', 'teach_b']
+teach_a created_at= 2026-12-25T05:47:27+00:00 gripper= {'joint_gripper_left': 0.0, 'joint_gripper_right': 0.0}
+teach_b created_at= 2026-12-25T05:45:10+00:00 gripper= {'joint_gripper_left': 0.0, 'joint_gripper_right': 0.0}
+== recent launch log lines ==
+-rw-rw-r-- 1 leo leo 22342 Dec 25 13:45 /tmp/nxm_real_run_20261225.log
+251:[move_group-2] Validating trajectory with allowed_start_tolerance 0.01
+252:[move_group-2] Starting trajectory execution ...
+253:[move_group-2] Returned 2 controllers in list
+254:[move_group-2] Returned 2 controllers in list
+255:[move_group-2] sending trajectory to /sgr532/arm_controller
+256:[ros2_control_node-4] Received new action goal
+257:[ros2_control_node-4] Accepted new action goal
+258:[move_group-2] /sgr532/arm_controller started execution
+259:[move_group-2] Goal request accepted!
+260:[ros2_control_node-4] Goal reached, success!
+261:[move_group-2] Controller '/sgr532/arm_controller' successfully finished
+262:[move_group-2] Completed trajectory execution with status SUCCEEDED ...
+263:[move_group-2] Execution completed: SUCCEEDED
+264:[move_group-2] Received request
+265:[move_group-2] executing..
+266:[move_group-2] Planning request received for MoveGroup action. Forwarding to planning pipeline.
+267:[move_group-2] Found empty JointState message
+268:[move_group-2] Found empty JointState message
+269:[move_group-2] Found empty JointState message
+270:[move_group-2] Found empty JointState message
+271:[move_group-2] Planner configuration 'sagittarius_arm' will use planner 'geometric::RRTConnect'. Additional configuration parameters will be set when the planner is constructed.
+272:[move_group-2] The planner plugin did not fill out the 'planner_id' field of the MotionPlanResponse. Setting it to the planner ID name of the MotionPlanRequest assuming that the planner plugin does warn you if it does not use the requested planner.
+273:[move_group-2] Motion plan was computed successfully.
+274:[move_group-2] Received goal request
+275:[move_group-2] Execution request received
+276:[move_group-2] Returned 2 controllers in list
+277:[move_group-2] Returned 2 controllers in list
+278:[move_group-2] Validating trajectory with allowed_start_tolerance 0.01
+279:[move_group-2] Starting trajectory execution ...
+280:[move_group-2] Returned 2 controllers in list
+281:[move_group-2] Returned 2 controllers in list
+282:[move_group-2] sending trajectory to /sgr532/arm_controller
+283:[move_group-2] /sgr532/arm_controller started execution
+284:[move_group-2] Goal request accepted!
+285:[ros2_control_node-4] Received new action goal
+286:[ros2_control_node-4] Accepted new action goal
+287:[ros2_control_node-4] Goal reached, success!
+288:[move_group-2] Controller '/sgr532/arm_controller' successfully finished
+289:[move_group-2] Completed trajectory execution with status SUCCEEDED ...
+290:[move_group-2] Execution completed: SUCCEEDED
+== current temp files ==
+-rw-r--r-- 1 leo leo  3450 Dec 25 13:47 /tmp/nxm_m2_live_finalize.py
+-rw-rw-r-- 1 leo leo 12322 Dec 25 13:47 /tmp/nxm_m2_live_finalize_result.json
+-rw-r--r-- 1 leo leo  5025 Dec 25 13:45 /tmp/nxm_m2_live_recovery.py
+-rw-rw-r-- 1 leo leo 11946 Dec 25 13:45 /tmp/nxm_m2_live_recovery_result.json
+-rw-rw-r-- 1 leo leo 11086 Dec 25 13:42 /tmp/nxm_m2_live_result.json
+-rw-r--r-- 1 leo leo  6241 Dec 25 13:42 /tmp/nxm_m2_live_test.py
+-rw-rw-r-- 1 leo leo   494 Dec 25 13:42 /tmp/nxm_m2_teach_b_target.json

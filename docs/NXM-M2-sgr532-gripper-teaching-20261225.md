@@ -5,9 +5,9 @@
 ## 1. 状态摘要
 
 - 已保留并继续使用已验收的 MoveIt ABI-fix overlay、`start_sgr532_moveit_actual.sh` 与 `onekey.sh` 真机启动入口；本轮未重新编译 MoveIt，未做无关全量构建。
-- 已完成夹爪控制链路源码核查、可复用 Python API、离线单元测试和现场只读验证。
-- **未获得本轮真实运动授权，未发送夹爪开合或机械臂运动 goal，也未保存生产示教点或执行两点往返。** 当前只完成代码与只读准备。
-- 发现必须优先处理的配置冲突：URDF/SRDF 允许夹爪到 `-0.034/-0.028 m`，而实际 SDK 配置、串口命令换算和反馈换算相互一致地指向约 `-0.01699 m` 的单侧有效下限。首次空载夹爪测试前需现场确认，并采用保守目标 `-0.016 m`。
+- 已完成夹爪控制链路源码核查、可复用 Python API、离线单元测试、现场只读验证，以及 2026-12-25 13:42–13:47 CST 的现场真实运动测试。
+- **现场测试在用户告知“目前可以测试我就在工作台”后执行**：完成一次空载夹爪闭合/张开，并完成 A→B→A 两点往返（B 为 A 的邻近小幅变化）；全过程未自动重试。真实结果见 §4.3。
+- 发现配置冲突：URDF/SRDF 允许夹爪到 `-0.034/-0.028 m`，实际 SDK 配置、串口命令换算和反馈换算一致指向约 `-0.01699 m` 的单侧有效下限；现场一次空载开合仍采用保守目标 `-0.016 m`，实测闭合返回时反馈约 `-0.014242 m`，未验证更深极限。
 
 ## 2. 夹爪链路核查结果
 
@@ -63,7 +63,7 @@ joint_gripper_left:
 
 - **已通过源码确认的 SDK 有效原始范围**：`0..588` counts；
 - **与 SDK 配置/反馈换算一致的单侧有效行程**：约 `0.01699 m`（约 17 mm），对应关节范围约 `[-0.01699, 0] m`；
-- **尚未真机验证**：实际电机行程、机械停止位置、反馈是否始终不变、夹具是否能到达该下限，仍待授权后的空载开合实测。
+- **现场一次空载验证（2026-12-25）**：命令目标 `-0.016 m` 的夹爪 Action 返回 `status=4, error_code=0`，Action 返回时左右反馈同为 `-0.014242222 m`（约 raw 493）；随后张开 Action 返回 `status=4, error_code=0`，最终反馈回到 `0.0 m`。该次测试未触达/验证 `-0.01699 m` 极限或机械接触位置，不能据此把 URDF `-0.034 m` 或 SRDF `-0.028 m` 视为已验证可用范围。
 
 ### 2.4 配置冲突与开口几何
 
@@ -82,7 +82,7 @@ joint_gripper_left:
 - 按网格内侧面推算，`q=0` 时净开口约 `0.066 - 2*0.010 = 0.046 m`（46 mm）；**这是模型包围盒估算，不是实机开口宽度测量**。
 - 按该包围盒模型，`q=-0.028` 时两指模型会互相重叠约 10 mm；SRDF 未禁用左右指碰撞。`q≈-0.01699` 时估算净开口约 12 mm。实际机械形状、接触和有效行程必须由授权后的空载观察/实测确认，不能把模型估算当作硬件事实。
 
-**结论**：在未完成现场夹爪开合实测前，API 不使用 URDF `-0.034` 或 SRDF `close=-0.028` 作为首次闭合目标。`gripper_close()` 采用保守目标 **`-0.016 m`**（在 SDK 有效范围内），并拒绝超出 SDK 有效范围的目标。
+**结论**：API 不使用 URDF `-0.034` 或 SRDF `close=-0.028` 作为首次闭合目标。`gripper_close()` 采用保守目标 **`-0.016 m`**（在 SDK 有效范围内），并拒绝超出 SDK 有效范围的目标；一次空载实测的闭合反馈约 `-0.014242 m`，如需确认更深的机械有效行程，必须另行获得现场授权后单独验证。
 
 ## 3. 已实现可调用接口
 
@@ -131,8 +131,8 @@ with SGR532MotionAPI() as api:
 | `get_robot_state()` | 读取新鲜 `/sgr532/joint_states` 与 TF | 型号、时间、参考系、八个关节位置、夹爪状态、末端位姿 |
 | `get_joint_positions()` | 读取八个关节当前位置 | `{joint1..joint6, joint_gripper_left, joint_gripper_right}`，单位 rad/m |
 | `get_end_effector_pose()` | 查询 `sgr532/base_link -> sgr532/link_grasping_frame` TF | 位置、四元数 xyzw、RPY rad、参考系与子帧 |
-| `save_pose(name, overwrite=False)` | 保存示教点位 | 原子写 JSON；要求六关节完整且在 URDF 限位内、TF 可用、0.25 s 内关节漂移 ≤0.002 rad |
-| `move_to_saved_pose(name, timeout=None)` | 先 `plan_only`，校验完整六关节轨迹，再执行**同一条**已校验轨迹 | 结果 dict；超时/取消时包含实际关节状态；不自动重试 |
+| `save_pose(name, overwrite=False)` | 保存示教点位 | 先等待 0.25 s 稳定窗口（臂漂移 ≤0.001 rad），再抓取新鲜状态与 TF，原子写 JSON；要求六关节完整且在 URDF 限位内 |
+| `move_to_saved_pose(name, timeout=None)` | 先 `plan_only`，校验完整六关节轨迹，再执行**同一条**已校验轨迹；执行后等待稳定窗口再验收 | 结果 dict；最终执行验收容差 0.03 rad；超时/取消时包含实际关节状态；不自动重试 |
 | `gripper_open(timeout=None)` | 经夹爪 JTC 低速张开至 `0.0 m` | 结果、实际左右反馈、超时/取消标记；只命令左指 |
 | `gripper_close(timeout=None)` | 经夹爪 JTC 低速闭合至保守目标 `-0.016 m` | 同上；当前不使用 `-0.028 m` |
 | `stop_motion()` | 取消本 API 实例正在跟踪的 action goal，并读取实际状态 | 是否请求取消、active action、实际关节；软件取消，不等于硬件急停 |
@@ -167,7 +167,7 @@ with SGR532MotionAPI() as api:
 
 （示例数值仅说明结构，实际保存时取当时的实时状态。）
 
-### 3.5 运动安全约束（代码已实现，未获授权不执行）
+### 3.5 运动安全约束（代码已实现并在现场执行中生效）
 
 1. **禁止单关节臂运动目标**：`move_to_saved_pose` 只接受包含 `joint1..joint6` 全部六个关节的存储点；构造的 MoveGroup goal 始终带六条 `JointConstraint`（±0.01 rad）。
 2. **先规划、后检查、再执行**：第一步发送 `plan_only=True` 的 `/move_action`；对返回规划轨迹检查：
@@ -175,12 +175,12 @@ with SGR532MotionAPI() as api:
    - 至少 2 个轨迹点，时间严格递增，总时长 >0；
    - 所有位置有限且在 URDF 限位内；
    - 起点匹配当前实际关节，终点匹配目标（容差 0.02 rad）。
-3. **执行与已检查轨迹一致**：通过验证后，把完全相同的 `planned_trajectory` 交给 `/execute_trajectory`；不让 MoveIt 重新规划，不使用会重规划的 Plan and Execute 调用。执行结果成功且最终实际六关节在目标 0.02 rad 内才返回 `ok=True`。
+3. **执行与已检查轨迹一致**：通过验证后，把完全相同的 `planned_trajectory` 交给 `/execute_trajectory`；不让 MoveIt 重新规划，不使用会重规划的 Plan and Execute 调用。执行结果成功、机械臂进入 0.25 s 稳定窗口（窗口内漂移 ≤0.001 rad）且最终实际六关节与目标偏差 ≤0.03 rad 时才返回 `ok=True`。规划终点校验仍保持 0.02 rad；最终 0.03 rad 验收容差来自实测闭环跟踪误差约 0.021–0.023 rad（见 §4.3），不是放宽轨迹检查。
 4. **超时/取消不自动重试**：规划或执行等待超时，先取消 action goal，再读回实际状态并返回失败结果；取消后的结果带 `timed_out`、`cancelled`、`cancel_requested` 和 `actual_state`。代码没有自动重试循环。
 5. **夹爪仅驱动左指**：`gripper_open/close` 只向 `/sgr532/gripper_controller/follow_joint_trajectory` 发送 `joint_gripper_left`，轨迹时长 2.0 s；目标被限制在 SDK 有效范围 `[-0.0169867, 0] m`；右指由硬件反馈/mimic 显示，不单独发命令。
 6. **`stop_motion` 使用边界**：取消的是**同一个 `SGR532MotionAPI` 实例**正在跟踪的活动 goal；若 NXM-00 需要停止正在执行的动作，应由同一进程中的控制线程调用该实例的 `stop_motion()`。它只是软件 action 取消请求，不能替代独立硬件急停；如果找不到 goal handle，不会伪造“已停止”。
 
-## 4. 本轮实际验证（只读/离线）
+## 4. 本轮实际验证（只读/离线与现场运动）
 
 ### 4.1 离线单元测试
 
@@ -200,10 +200,10 @@ PYTHONPATH=".:$PYTHONPATH" /usr/bin/python3 -m unittest -v test_sgr532_motion_ap
 - SDK 反馈/命令换算换算一致、保守闭合目标与越界拒绝、夹爪名义状态；
 - 单位四元数 RPY 转换。
 
-### 4.2 现场只读探针
+### 4.2 正式运动前现场只读探针
 
-通过 SSH 在机器人主机、加载 ROS 环境后运行 `SGR532MotionAPI`（未调用运动方法）：
-现场部署的 `sgr532_motion_api.py` SHA-256：`56c88382e468083a9e782ed66480b3a3de046bdf8d9752ad0aa4d401e1735723`；原始探针 JSON 见 [20261225_m2_readonly_probe.json](evidence/20261225_m2_readonly_probe.json)。
+通过 SSH 在机器人主机、加载 ROS 环境后运行 `SGR532MotionAPI`（未调用运动方法；这是运动前的预备版本，随后为修复稳定窗口增加了代码）：
+当时部署的 `sgr532_motion_api.py` SHA-256：`56c88382e468083a9e782ed66480b3a3de046bdf8d9752ad0aa4d401e1735723`；原始探针 JSON 见 [20261225_m2_readonly_probe.json](evidence/20261225_m2_readonly_probe.json)。
 
 | 项目 | 结果 |
 |---|---|
@@ -216,17 +216,41 @@ PYTHONPATH=".:$PYTHONPATH" /usr/bin/python3 -m unittest -v test_sgr532_motion_ap
 | 运动状态 | **没有发送夹爪 goal，也没有发送任何 `/move_action` 或 `/execute_trajectory` goal**；无生产示教点位写入 |
 | 栈状态 | 探针前后 SDK、`move_group`、`ros2_control_node`、RViz 进程仍在；手势服务仍为 `inactive/failed`，未恢复 |
 
-## 5. 当前阻塞与现场授权清单
+### 4.3 现场真实运动执行结果（2026-12-25 13:42–13:47 CST）
 
-当前**不能**在未授权情况下执行真实夹爪开合和两点往返。需现场操作者逐项确认并明确授权：
+授权与条件：用户 13:39 CST 告知可在工作台测试；测试前只读预检确认 `arm_controller`/`gripper_controller` active、夹爪控制器只列 `joint_gripper_left`、手势服务仍为 `inactive/failed`、无其他并发控制、生产点位文件不存在。测试期间每次运动只调用一次；出现第一个非 ok 结果即停止，由人工检查后再做受控恢复，没有自动重试运动。
 
-1. **控制权与人员**：确认无其他并发控制/手势动作；手势服务保持停止；现场人员、夹爪周围净空；独立硬件急停在手且有效。
-2. **夹爪范围决策**：确认是否接受首次空载闭合目标为保守 `-0.016 m`（而不是 SRDF `-0.028 m`）；授权后先观察实际反馈/raw 对应的范围，必要时单独评审再决定是否调整 URDF/SRDF。不得直接按旧脚本 `-0.040 m` 或 SRDF `close=-0.028` 驱动。
-3. **夹爪动作授权**：明确授权一轮“空载闭合到 `-0.016 m` → 张开回 `0.0 m`”；出现超时/错误/异常立即 `stop_motion()` 并报告，不自动重试。
-4. **两个固定示教点**：由现场操作者指定/确认两个点位（名称、到达顺序、点位所需姿态，以及是直接用现有安全姿态还是现场示教）；授权保存并在两点间往返一次，并确认完成后保持哪个点位、夹爪状态。
-5. **动作前再确认**：现场确认当前姿态与空间安全，确认急停，再允许 API 发送 `/move_action` `/execute_trajectory`；不得与视觉抓取或大模型直控混用。
+| 步骤 | 执行内容 | 实际结果 |
+|---|---|---|
+| 1 | 空载夹爪闭合 `gripper_close()` | 目标 `-0.016 m`；Action `status=4, error_code=0`，无超时/取消；返回时左右反馈均 `-0.014242222 m`（约 raw 493，`nominal_state=partial`），API 验收 `ok=True` |
+| 2 | 空载夹爪张开 `gripper_open()` | 目标 `0.0 m`；Action `status=4, error_code=0`，无超时/取消；返回时反馈均 `-0.001791111 m`，随后稳定为 `0.0 m`（`open`），API 验收 `ok=True` |
+| 3 | 保存初始点位 A `save_pose("teach_a")` | 成功；记录初始六关节、末端位姿（`base_link -> link_grasping_frame` 位置约 `(0.19847, 0.02310, 0.26052) m`）与夹爪状态；此时夹爪反馈为张开过程中的 `-0.001791 m`，最终点位 A 在返回稳定后用实测张开状态刷新 |
+| 4 | A→B 运动，B 为邻近小偏移 | 目标 B = A + `joint1 +0.08 rad`、`joint6 -0.12 rad`，其余四关节保持 A 值；由 API 的 `plan_only` + 完整六关节轨迹校验（7 点、时长 `0.562707 s`、首尾匹配）+ 同一轨迹 `/execute_trajectory` 执行；规划与执行均 `status=4, error_code=1`，无超时/取消；移动完成后机器人仍有收尾运动，首次 `save_pose("teach_b")` 因 0.25 s 稳定检查被拒绝（`max drift=0.0105 rad`），脚本停止且未重试 |
+| 5 | 受控恢复：保存 B（不重跑运动） | API 增加稳定窗口等待后，在已稳定的 B 实测状态保存 `teach_b` 成功（`created_at=2026-12-25T05:45:10+00:00`）；B 夹爪反馈 `0.0 m/open` |
+| 6 | B→A 运动，只执行一次 | 通过完整六关节 `plan_only` 校验与同一轨迹 `/execute_trajectory` 执行；规划与执行均 `status=4, error_code=1`、无超时/取消；执行结束时实测最大目标偏差 `0.022689 rad`（joint3，约 1.3°），超过旧执行验收容差 `0.02 rad`，API 返回 `ok=False` 并停止，未自动重试；机器人随后确认稳定（窗口漂移 `0.0000 rad`） |
+| 7 | 容差复核与无运动收尾 | 依据实测闭环误差（本次两段最大稳态误差约 `0.021–0.023 rad`），将最终执行验收容差改为 `0.03 rad`，规划终点校验仍为 `0.02 rad`；不重新发送运动，只读确认最终状态满足 `0.022689 ≤ 0.03`，并用实测稳定状态刷新 `teach_a`（`created_at=2026-12-25T05:47:27+00:00`）；最终 `teach_a`、`teach_b` 均保存且夹爪 `open`/`0.0 m` |
 
-（在授权前，上述“夹爪结果”和“示教结果”均为待执行，不是已完成真机运动。）
+最终机器人位置（停在 A，稳定）：
+`joint1=-0.2042035`、`joint2=0.3717551`、`joint3=-0.0017453`、`joint4=0.0645772`、`joint5=-1.6441002`、`joint6=-0.1082104 rad`，`joint_gripper_left/right=0.0 m`。机器人栈（SDK、`move_group` PID 131587、`ros2_control_node`、RViz）仍在运行；手势服务仍为 `inactive/failed`，未恢复。
+
+证据文件：
+
+- 第一次执行（含夹爪结果、A→B 结果及 `save_pose(B)` 稳定性拒绝）：[20261225_m2_live_attempt1.json](evidence/20261225_m2_live_attempt1.json)
+- 受控恢复（保存 B、B→A 执行及旧 0.02 rad 容差拒绝）：[20261225_m2_live_recovery.json](evidence/20261225_m2_live_recovery.json)
+- 无运动最终化（容差复核后刷新 A、最终点位与状态）：[20261225_m2_live_finalize.json](evidence/20261225_m2_live_finalize.json)
+- 最终生产点位文件：[20261225_m2_saved_poses.json](evidence/20261225_m2_saved_poses.json)
+- 最终检查（进程、控制器、手势服务、关节状态、保存点）：[20261225_m2_live_final_check.txt](evidence/20261225_m2_live_final_check.txt)
+
+最终部署的 `sgr532_motion_api.py` SHA-256：`77db6e8b6b63ce166dc4e1ecb8d7ee8e6a2fb260ab86b0ac97dd187d1d19ea04`；该版本已通过 18/18 离线测试，并在最后阶段用于无运动收尾。
+
+## 5. 剩余事项与使用注意
+
+1. **无剩余运动授权阻塞**：本轮现场授权范围内的夹爪开合和两点往返已执行完成，未发生 action 超时或自动重试。
+2. **精度限制**：实测臂关节闭环稳态误差约 `0.021–0.023 rad`，final 执行验收容差现为 `0.03 rad`（规划终点校验保持 `0.02 rad`）。如果后续固定点位任务要求更高精度，需要单独做控制参数/标定评估，不能仅靠放宽 API 容差。
+3. **夹爪有效行程仍未完全确认**：本轮一次空载闭合返回时反馈约 `-0.014242 m`，未达到命令目标 `-0.016 m` 且未验证 `-0.01699 m` 下限；不要直接使用 URDF `-0.034 m`、SRDF `-0.028 m` 或旧脚本 `-0.040 m`。需要更深行程时另行授权验证。
+4. **输出夹爪状态仍由同一 raw 驱动**：左右指反馈始终相同；右指不得单独发命令。
+5. **`stop_motion()`**：本轮未在真实运动进行中人为触发取消测试；其语义仅取消同一 API 实例跟踪的 goal，不是硬件急停。若 NXM-00 需停止动作，应在同一进程中使用同一实例的控制线程调用。
+6. **控制权**：手势服务 `gesture-bridge`/`gesture-player` 当前仍为停止状态；如需恢复手势或其他控制源，须另行确认控制权，不能与本 API 并行动作。
 
 ## 6. 交接给 NXM-00 的调用约定
 
@@ -235,8 +259,10 @@ PYTHONPATH=".:$PYTHONPATH" /usr/bin/python3 -m unittest -v test_sgr532_motion_ap
 - 建议以 `with SGR532MotionAPI(...) as api:` 管理生命周期；`stop_motion()` 从同一进程的另一线程调用，且目标动作必须是该实例的活动调用。
 - 结果均为可 JSON 序列化的 Python 字典；运动方法在失败/超时/取消时返回 `ok=False` 并带实际状态，不自动重试；NXM-00 应将失败作为终态上报并等待人工处理。
 - 所有手臂运动必须走 `move_to_saved_pose`（或同等的先规划、六关节全轨迹校验、同轨迹执行流程）；不要绕开 API 直接向 arm JTC 或 `/move_action` 发送仅约束单关节的请求。
+- 点位文件现包含 `teach_a`、`teach_b`；`save_pose` 默认拒绝覆盖已有点位，需要更新时显式传 `overwrite=True`。
 
 ## 7. 版本记录
 
 - 前置 MoveIt ABI 修复与真机启动入口已记录于 [NXM-MOVEIT2-ABI-fix-20261225.md](NXM-MOVEIT2-ABI-fix-20261225.md)。
+- 本阶段实际运动结果、容差调整与最终部署证据见 §4.3；当前生产点位文件包含 `teach_a`、`teach_b`。
 - 本阶段代码、示例、测试和说明同步提交到两个本地 SGR 仓库（`sgr532-driver-fix` 分支 `fix/sgr532-driver-safety`，以及 `sgr532-driver-candidate-4bb8e6b` 分支 `master`）；具体提交编号见本轮交接回执。

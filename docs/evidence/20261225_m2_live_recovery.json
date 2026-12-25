@@ -1,0 +1,375 @@
+{
+  "ok": false,
+  "started_at": "2026-12-25T05:45:10+00:00",
+  "production_pose_file": "/home/leo/Music/sagittarius_humble_ws/config/sgr532_saved_poses.json",
+  "mode": "recovery_save_b_then_return_a_no_retry",
+  "steps": [
+    {
+      "step": "state_before_recovery",
+      "at": "2026-12-25T05:45:10+00:00",
+      "result": {
+        "robot_model": "sgr532",
+        "timestamp": "2026-12-25T05:45:10+00:00",
+        "joint_state_stamp": {
+          "sec": 1798177510,
+          "nanosec": 98332472
+        },
+        "reference_frame": "sgr532/base_link",
+        "ee_frame": "sgr532/link_grasping_frame",
+        "joint_positions": {
+          "joint1": -0.12042771838760873,
+          "joint2": 0.3804817769347638,
+          "joint3": 0.008726646259971648,
+          "joint4": 0.07504915783575618,
+          "joint5": -1.6458454846306525,
+          "joint6": -0.22514747350726852,
+          "joint_gripper_left": 0.0,
+          "joint_gripper_right": 0.0
+        },
+        "arm_joint_positions": {
+          "joint1": -0.12042771838760873,
+          "joint2": 0.3804817769347638,
+          "joint3": 0.008726646259971648,
+          "joint4": 0.07504915783575618,
+          "joint5": -1.6458454846306525,
+          "joint6": -0.22514747350726852
+        },
+        "gripper_joint_positions": {
+          "joint_gripper_left": 0.0,
+          "joint_gripper_right": 0.0
+        },
+        "gripper_state": {
+          "nominal_state": "open",
+          "left_m": 0.0,
+          "right_m": 0.0,
+          "effective_range_m": [
+            -0.016986666666666667,
+            0.0
+          ],
+          "urdf_range_m": [
+            -0.034,
+            0.0
+          ],
+          "model_full_opening_m": 0.046
+        },
+        "end_effector_pose": {
+          "reference_frame": "sgr532/base_link",
+          "child_frame": "sgr532/link_grasping_frame",
+          "position_m": {
+            "x": 0.20132717640504616,
+            "y": 0.010550917442509734,
+            "z": 0.256427904837893
+          },
+          "orientation_xyzw": {
+            "x": 0.036193039982036414,
+            "y": 0.5833030589558266,
+            "z": -0.0490471136863012,
+            "w": 0.8099641880408525
+          },
+          "rpy_rad": [
+            0.0044540283680761916,
+            1.248338827342462,
+            -0.11775374019567984
+          ]
+        }
+      }
+    },
+    {
+      "step": "save_pose_teach_b",
+      "at": "2026-12-25T05:45:10+00:00",
+      "result": {
+        "name": "teach_b",
+        "robot_model": "sgr532",
+        "reference_frame": "sgr532/base_link",
+        "created_at": "2026-12-25T05:45:10+00:00",
+        "joint_names": [
+          "joint1",
+          "joint2",
+          "joint3",
+          "joint4",
+          "joint5",
+          "joint6"
+        ],
+        "joint_positions_rad": [
+          -0.12042771838760873,
+          0.3804817769347638,
+          0.008726646259971648,
+          0.07504915783575618,
+          -1.6458454846306525,
+          -0.22514747350726852
+        ],
+        "joint_positions": {
+          "joint1": -0.12042771838760873,
+          "joint2": 0.3804817769347638,
+          "joint3": 0.008726646259971648,
+          "joint4": 0.07504915783575618,
+          "joint5": -1.6458454846306525,
+          "joint6": -0.22514747350726852
+        },
+        "end_effector_pose": {
+          "reference_frame": "sgr532/base_link",
+          "child_frame": "sgr532/link_grasping_frame",
+          "position_m": {
+            "x": 0.20132717640504616,
+            "y": 0.010550917442509734,
+            "z": 0.256427904837893
+          },
+          "orientation_xyzw": {
+            "x": 0.036193039982036414,
+            "y": 0.5833030589558266,
+            "z": -0.0490471136863012,
+            "w": 0.8099641880408525
+          },
+          "rpy_rad": [
+            0.0044540283680761916,
+            1.248338827342462,
+            -0.11775374019567984
+          ]
+        },
+        "gripper": {
+          "joint_names": [
+            "joint_gripper_left",
+            "joint_gripper_right"
+          ],
+          "positions_m": {
+            "joint_gripper_left": 0.0,
+            "joint_gripper_right": 0.0
+          },
+          "nominal_state": "open"
+        }
+      }
+    },
+    {
+      "step": "move_to_saved_pose_teach_a",
+      "at": "2026-12-25T05:45:14+00:00",
+      "result": {
+        "ok": false,
+        "action": "move_to_saved_pose",
+        "pose": "teach_a",
+        "target_joint_positions": {
+          "joint1": -0.19896753472735357,
+          "joint2": 0.39269908169872414,
+          "joint3": 0.020943951023931956,
+          "joint4": 0.06981317007977318,
+          "joint5": -1.6493361431346414,
+          "joint6": -0.11344640137963141
+        },
+        "start_joint_positions": {
+          "joint1": -0.12042771838760873,
+          "joint2": 0.3804817769347638,
+          "joint3": 0.008726646259971648,
+          "joint4": 0.07504915783575618,
+          "joint5": -1.6458454846306525,
+          "joint6": -0.22514747350726852
+        },
+        "plan_action": {
+          "accepted": true,
+          "timed_out": false,
+          "cancelled": false,
+          "cancel_requested": false,
+          "status": 4,
+          "error_code": 1
+        },
+        "planned_trajectory": {
+          "point_count": 7,
+          "joint_names": [
+            "joint1",
+            "joint2",
+            "joint3",
+            "joint4",
+            "joint5",
+            "joint6"
+          ],
+          "duration_s": 0.56233736,
+          "start_joint_positions": {
+            "joint1": -0.12042771838760873,
+            "joint2": 0.3804817769347638,
+            "joint3": 0.008726646259971648,
+            "joint4": 0.07504915783575618,
+            "joint5": -1.6458454846306525,
+            "joint6": -0.22514747350726852
+          },
+          "end_joint_positions": {
+            "joint1": -0.2081244059744589,
+            "joint2": 0.3860181322845752,
+            "joint3": 0.019075411822836258,
+            "joint4": 0.06643238891444903,
+            "joint5": -1.641414446820053,
+            "joint6": -0.10589701100587989
+          },
+          "max_abs_delta_from_start_rad": {
+            "joint1": 0.08769668758685016,
+            "joint2": 0.005536355349811395,
+            "joint3": 0.01034876556286461,
+            "joint4": 0.008616768921307152,
+            "joint5": 0.004431037810599392,
+            "joint6": 0.11925046250138863
+          },
+          "max_abs_step_rad": {
+            "joint1": 0.023091533000930753,
+            "joint2": 0.001457785188732963,
+            "joint3": 0.0027249474078153996,
+            "joint4": 0.002268893037843722,
+            "joint5": 0.0011667425378010243,
+            "joint6": 0.03139999999999976
+          }
+        },
+        "execution": {
+          "accepted": true,
+          "timed_out": false,
+          "cancelled": false,
+          "cancel_requested": false,
+          "timeout_s": 10.0,
+          "status": 4,
+          "error_code": 1
+        },
+        "error": "arm did not settle within 3.0s (window drift=0.0000 rad, target error=0.0227 rad)",
+        "stage": "execute",
+        "actual_state": {
+          "joint_positions": {
+            "joint1": -0.20420352248333656,
+            "joint2": 0.37175513067479216,
+            "joint3": -0.0017453292519943296,
+            "joint4": 0.0645771823237902,
+            "joint5": -1.6458454846306525,
+            "joint6": -0.10821041362364843,
+            "joint_gripper_left": 0.0,
+            "joint_gripper_right": 0.0
+          },
+          "arm_joint_positions": {
+            "joint1": -0.20420352248333656,
+            "joint2": 0.37175513067479216,
+            "joint3": -0.0017453292519943296,
+            "joint4": 0.0645771823237902,
+            "joint5": -1.6458454846306525,
+            "joint6": -0.10821041362364843
+          },
+          "gripper_joint_positions": {
+            "joint_gripper_left": 0.0,
+            "joint_gripper_right": 0.0
+          }
+        }
+      }
+    }
+  ],
+  "original_teach_a": {
+    "created_at": "2026-12-25T05:42:18+00:00",
+    "end_effector_pose": {
+      "child_frame": "sgr532/link_grasping_frame",
+      "orientation_xyzw": {
+        "w": 0.8165399088342367,
+        "x": -0.02908758722707612,
+        "y": 0.5762597625795454,
+        "z": 0.018470938851335945
+      },
+      "position_m": {
+        "x": 0.19846992449543316,
+        "y": 0.023096135021863678,
+        "z": 0.26051651632494854
+      },
+      "reference_frame": "sgr532/base_link",
+      "rpy_rad": [
+        -0.07828846998403055,
+        1.2289959576498204,
+        -0.01002300959864842
+      ]
+    },
+    "gripper": {
+      "joint_names": [
+        "joint_gripper_left",
+        "joint_gripper_right"
+      ],
+      "nominal_state": "partial",
+      "positions_m": {
+        "joint_gripper_left": -0.001791111111111111,
+        "joint_gripper_right": -0.001791111111111111
+      }
+    },
+    "joint_names": [
+      "joint1",
+      "joint2",
+      "joint3",
+      "joint4",
+      "joint5",
+      "joint6"
+    ],
+    "joint_positions": {
+      "joint1": -0.19896753472735357,
+      "joint2": 0.39269908169872414,
+      "joint3": 0.020943951023931956,
+      "joint4": 0.06981317007977318,
+      "joint5": -1.6493361431346414,
+      "joint6": -0.11344640137963141
+    },
+    "joint_positions_rad": [
+      -0.19896753472735357,
+      0.39269908169872414,
+      0.020943951023931956,
+      0.06981317007977318,
+      -1.6493361431346414,
+      -0.11344640137963141
+    ],
+    "name": "teach_a",
+    "reference_frame": "sgr532/base_link",
+    "robot_model": "sgr532"
+  },
+  "stop_after_error": {
+    "ok": true,
+    "action": "stop_motion",
+    "cancel_requested": false,
+    "active_action": null,
+    "still_active": false,
+    "actual_state": {
+      "joint_positions": {
+        "joint1": -0.20420352248333656,
+        "joint2": 0.37175513067479216,
+        "joint3": -0.0017453292519943296,
+        "joint4": 0.0645771823237902,
+        "joint5": -1.6458454846306525,
+        "joint6": -0.10821041362364843,
+        "joint_gripper_left": 0.0,
+        "joint_gripper_right": 0.0
+      },
+      "arm_joint_positions": {
+        "joint1": -0.20420352248333656,
+        "joint2": 0.37175513067479216,
+        "joint3": -0.0017453292519943296,
+        "joint4": 0.0645771823237902,
+        "joint5": -1.6458454846306525,
+        "joint6": -0.10821041362364843
+      },
+      "gripper_joint_positions": {
+        "joint_gripper_left": 0.0,
+        "joint_gripper_right": 0.0
+      }
+    },
+    "note": "software cancel only; use the independent hardware emergency stop for physical safety"
+  },
+  "state_after_error": {
+    "joint_positions": {
+      "joint1": -0.20420352248333656,
+      "joint2": 0.37175513067479216,
+      "joint3": -0.0017453292519943296,
+      "joint4": 0.0645771823237902,
+      "joint5": -1.6458454846306525,
+      "joint6": -0.10821041362364843,
+      "joint_gripper_left": 0.0,
+      "joint_gripper_right": 0.0
+    },
+    "arm_joint_positions": {
+      "joint1": -0.20420352248333656,
+      "joint2": 0.37175513067479216,
+      "joint3": -0.0017453292519943296,
+      "joint4": 0.0645771823237902,
+      "joint5": -1.6458454846306525,
+      "joint6": -0.10821041362364843
+    },
+    "gripper_joint_positions": {
+      "joint_gripper_left": 0.0,
+      "joint_gripper_right": 0.0
+    }
+  },
+  "error": "RuntimeError: move_to_saved_pose_teach_a failed: arm did not settle within 3.0s (window drift=0.0000 rad, target error=0.0227 rad)",
+  "traceback": "Traceback (most recent call last):\n  File \"/tmp/nxm_m2_live_recovery.py\", line 86, in main\n    require_ok(\"move_to_saved_pose_teach_a\", back_a)\n  File \"/tmp/nxm_m2_live_recovery.py\", line 58, in require_ok\n    raise RuntimeError(f\"{step} failed: {payload.get('error', 'not ok')}\")\nRuntimeError: move_to_saved_pose_teach_a failed: arm did not settle within 3.0s (window drift=0.0000 rad, target error=0.0227 rad)\n",
+  "finished_at": "2026-12-25T05:45:14+00:00"
+}

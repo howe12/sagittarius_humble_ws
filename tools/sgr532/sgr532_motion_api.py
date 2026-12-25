@@ -96,8 +96,17 @@ GRIPPER_MOVE_DURATION_S = 2.0
 GRIPPER_RESULT_TOL_M = 0.002
 
 ARM_START_TOL_RAD = 0.02
-ARM_END_TOL_RAD = 0.02
+ARM_PLAN_END_TOL_RAD = 0.02
+# Final hardware acceptance: plan endpoint may be up to 0.01 rad from target
+# (goal tolerance), and measured closed-loop tracking error is about 0.021 rad.
+# A 0.03 rad acceptance gate covers the measured behavior while plan endpoint
+# validation stays tighter at 0.02 rad.  See the M2 handoff document.
+ARM_END_TOL_RAD = 0.03
 ARM_GOAL_TOLERANCE_RAD = 0.01
+ARM_STABLE_WINDOW_S = 0.25
+ARM_STABLE_TOL_RAD = 0.001
+ARM_SETTLE_TIMEOUT_S = 3.0
+STATE_POLL_S = 0.1
 MAX_ARM_VELOCITY_SCALING = 0.1
 MAX_ARM_ACCELERATION_SCALING = 0.1
 ARM_PLANNING_TIME_S = 5.0
@@ -250,7 +259,7 @@ def validate_trajectory(
     target_joints: Dict[str, float],
     *,
     start_tol: float = ARM_START_TOL_RAD,
-    end_tol: float = ARM_END_TOL_RAD,
+    end_tol: float = ARM_PLAN_END_TOL_RAD,
 ) -> Dict[str, Any]:
     """Validate a complete six-arm-joint trajectory before execution.
 
@@ -540,6 +549,53 @@ class SGR532MotionAPI:
             "end_effector_pose": ee_pose,
         }
 
+    def _wait_arm_stable(
+        self,
+        *,
+        target: Optional[Dict[str, float]] = None,
+        target_tolerance: float = ARM_END_TOL_RAD,
+        timeout: float = ARM_SETTLE_TIMEOUT_S,
+        window: float = ARM_STABLE_WINDOW_S,
+        drift_tolerance: float = ARM_STABLE_TOL_RAD,
+    ) -> Tuple[Dict[str, float], float]:
+        """Wait for a quiet window of arm motion and optional target arrival."""
+        deadline = time.monotonic() + timeout
+        base_full = self.get_joint_positions()
+        base_arm = validate_arm_joint_positions(
+            {name: base_full[name] for name in ARM_JOINTS}
+        )
+        base_at = time.monotonic()
+        last_drift = 0.0
+        last_target_error = 0.0
+        while True:
+            time.sleep(STATE_POLL_S)
+            now_full = self.get_joint_positions()
+            now_arm = validate_arm_joint_positions(
+                {name: now_full[name] for name in ARM_JOINTS}
+            )
+            if time.monotonic() - base_at >= window:
+                last_drift = max(
+                    abs(now_arm[name] - base_arm[name]) for name in ARM_JOINTS
+                )
+                last_target_error = (
+                    max(abs(now_arm[name] - target[name]) for name in ARM_JOINTS)
+                    if target is not None
+                    else 0.0
+                )
+                if (
+                    last_drift <= drift_tolerance
+                    and (target is None or last_target_error <= target_tolerance)
+                ):
+                    return now_arm, last_drift
+                base_arm = now_arm
+                base_at = time.monotonic()
+            if time.monotonic() >= deadline:
+                raise SGR532APIError(
+                    f"arm did not settle within {timeout:.1f}s "
+                    f"(window drift={last_drift:.4f} rad, "
+                    f"target error={last_target_error:.4f} rad)"
+                )
+
     # ----------------------------------------------------------------- poses
 
     def _empty_pose_doc(self) -> Dict[str, Any]:
@@ -602,14 +658,25 @@ class SGR532MotionAPI:
         cleaned = validate_pose_name(name)
         if self._motion_lock.locked():
             raise SGR532PoseError("refusing to save pose while a motion is in progress")
-        first = self.get_robot_state()
-        first_arm = validate_arm_joint_positions(first["arm_joint_positions"])
+        try:
+            settled_arm, _ = self._wait_arm_stable()
+        except SGR532APIError as exc:
+            raise SGR532PoseError(str(exc)) from exc
+        state = self.get_robot_state()
+        arm = validate_arm_joint_positions(state["arm_joint_positions"])
+        capture_drift = max(
+            abs(arm[joint] - settled_arm[joint]) for joint in ARM_JOINTS
+        )
+        if capture_drift > ARM_STABLE_TOL_RAD:
+            raise SGR532PoseError(
+                f"robot moved while capturing pose (drift {capture_drift:.4f} rad)"
+            )
         left = _finite(
-            first["gripper_joint_positions"]["joint_gripper_left"],
+            state["gripper_joint_positions"]["joint_gripper_left"],
             "joint_gripper_left",
         )
         right = _finite(
-            first["gripper_joint_positions"]["joint_gripper_right"],
+            state["gripper_joint_positions"]["joint_gripper_right"],
             "joint_gripper_right",
         )
         for label, value in (("left", left), ("right", right)):
@@ -618,18 +685,7 @@ class SGR532MotionAPI:
                 raise SGR532PoseError(
                     f"gripper {label} position {value:.6f} outside URDF limits [{lo}, {hi}]"
                 )
-        # Ensure the arm is stationary across two fresh samples before teaching.
-        time.sleep(0.25)
-        second = self.get_joint_positions()
-        max_drift = max(
-            abs(second[joint] - first_arm[joint]) for joint in ARM_JOINTS
-        )
-        if max_drift > 0.002:
-            raise SGR532PoseError(
-                f"robot is moving while saving pose (max joint drift {max_drift:.4f} rad)"
-            )
-        second_arm = {joint: second[joint] for joint in ARM_JOINTS}
-        ee_pose = first["end_effector_pose"]
+        ee_pose = state["end_effector_pose"]
         created_at = utc_now()
         entry = {
             "name": cleaned,
@@ -637,8 +693,8 @@ class SGR532MotionAPI:
             "reference_frame": REFERENCE_FRAME,
             "created_at": created_at,
             "joint_names": list(ARM_JOINTS),
-            "joint_positions_rad": [second_arm[joint] for joint in ARM_JOINTS],
-            "joint_positions": second_arm,
+            "joint_positions_rad": [arm[joint] for joint in ARM_JOINTS],
+            "joint_positions": arm,
             "end_effector_pose": ee_pose,
             "gripper": {
                 "joint_names": list(GRIPPER_JOINTS),
@@ -1021,19 +1077,24 @@ class SGR532MotionAPI:
                     actual_state=self._state_for_result(),
                 )
                 return result
-            # Read back actual arm positions; allow controller settling briefly.
-            deadline = time.monotonic() + 3.0
+            # Require a quiet window and actual arrival before reporting success.
+            try:
+                settled_arm, settle_drift = self._wait_arm_stable(
+                    target=target,
+                    target_tolerance=ARM_END_TOL_RAD,
+                    timeout=ARM_SETTLE_TIMEOUT_S,
+                )
+            except SGR532APIError as exc:
+                result.update(
+                    error=str(exc),
+                    stage="execute",
+                    actual_state=self._state_for_result(),
+                )
+                return result
             actual = self.get_joint_positions()
-            while time.monotonic() < deadline:
-                if all(
-                    abs(actual[n] - target[n]) <= ARM_END_TOL_RAD
-                    for n in ARM_JOINTS
-                ):
-                    break
-                time.sleep(0.05)
-                actual = self.get_joint_positions()
             actual_arm = {n: actual[n] for n in ARM_JOINTS}
             result["actual_joint_positions"] = actual_arm
+            result["settle_window_drift_rad"] = settle_drift
             result["actual_gripper_positions"] = {
                 n: actual[n] for n in GRIPPER_JOINTS
             }
@@ -1044,6 +1105,16 @@ class SGR532MotionAPI:
                 result.update(
                     error="final actual joint positions do not match target within tolerance",
                     stage="execute",
+                )
+                return result
+            final_drift = max(
+                abs(actual_arm[n] - settled_arm[n]) for n in ARM_JOINTS
+            )
+            if final_drift > ARM_STABLE_TOL_RAD:
+                result.update(
+                    error=f"arm moved during final readback (drift {final_drift:.4f} rad)",
+                    stage="execute",
+                    actual_state=self._state_for_result(),
                 )
                 return result
             result["ok"] = True

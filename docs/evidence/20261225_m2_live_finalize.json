@@ -1,0 +1,462 @@
+{
+  "ok": true,
+  "started_at": "2026-12-25T05:47:27+00:00",
+  "mode": "no_motion_finalize_after_b_to_a_execution",
+  "acceptance_tolerance_rad": 0.03,
+  "production_pose_file": "/home/leo/Music/sagittarius_humble_ws/config/sgr532_saved_poses.json",
+  "original_teach_a": {
+    "created_at": "2026-12-25T05:42:18+00:00",
+    "end_effector_pose": {
+      "child_frame": "sgr532/link_grasping_frame",
+      "orientation_xyzw": {
+        "w": 0.8165399088342367,
+        "x": -0.02908758722707612,
+        "y": 0.5762597625795454,
+        "z": 0.018470938851335945
+      },
+      "position_m": {
+        "x": 0.19846992449543316,
+        "y": 0.023096135021863678,
+        "z": 0.26051651632494854
+      },
+      "reference_frame": "sgr532/base_link",
+      "rpy_rad": [
+        -0.07828846998403055,
+        1.2289959576498204,
+        -0.01002300959864842
+      ]
+    },
+    "gripper": {
+      "joint_names": [
+        "joint_gripper_left",
+        "joint_gripper_right"
+      ],
+      "nominal_state": "partial",
+      "positions_m": {
+        "joint_gripper_left": -0.001791111111111111,
+        "joint_gripper_right": -0.001791111111111111
+      }
+    },
+    "joint_names": [
+      "joint1",
+      "joint2",
+      "joint3",
+      "joint4",
+      "joint5",
+      "joint6"
+    ],
+    "joint_positions": {
+      "joint1": -0.19896753472735357,
+      "joint2": 0.39269908169872414,
+      "joint3": 0.020943951023931956,
+      "joint4": 0.06981317007977318,
+      "joint5": -1.6493361431346414,
+      "joint6": -0.11344640137963141
+    },
+    "joint_positions_rad": [
+      -0.19896753472735357,
+      0.39269908169872414,
+      0.020943951023931956,
+      0.06981317007977318,
+      -1.6493361431346414,
+      -0.11344640137963141
+    ],
+    "name": "teach_a",
+    "reference_frame": "sgr532/base_link",
+    "robot_model": "sgr532"
+  },
+  "teach_b": {
+    "created_at": "2026-12-25T05:45:10+00:00",
+    "end_effector_pose": {
+      "child_frame": "sgr532/link_grasping_frame",
+      "orientation_xyzw": {
+        "w": 0.8099641880408525,
+        "x": 0.036193039982036414,
+        "y": 0.5833030589558266,
+        "z": -0.0490471136863012
+      },
+      "position_m": {
+        "x": 0.20132717640504616,
+        "y": 0.010550917442509734,
+        "z": 0.256427904837893
+      },
+      "reference_frame": "sgr532/base_link",
+      "rpy_rad": [
+        0.0044540283680761916,
+        1.248338827342462,
+        -0.11775374019567984
+      ]
+    },
+    "gripper": {
+      "joint_names": [
+        "joint_gripper_left",
+        "joint_gripper_right"
+      ],
+      "nominal_state": "open",
+      "positions_m": {
+        "joint_gripper_left": 0.0,
+        "joint_gripper_right": 0.0
+      }
+    },
+    "joint_names": [
+      "joint1",
+      "joint2",
+      "joint3",
+      "joint4",
+      "joint5",
+      "joint6"
+    ],
+    "joint_positions": {
+      "joint1": -0.12042771838760873,
+      "joint2": 0.3804817769347638,
+      "joint3": 0.008726646259971648,
+      "joint4": 0.07504915783575618,
+      "joint5": -1.6458454846306525,
+      "joint6": -0.22514747350726852
+    },
+    "joint_positions_rad": [
+      -0.12042771838760873,
+      0.3804817769347638,
+      0.008726646259971648,
+      0.07504915783575618,
+      -1.6458454846306525,
+      -0.22514747350726852
+    ],
+    "name": "teach_b",
+    "reference_frame": "sgr532/base_link",
+    "robot_model": "sgr532"
+  },
+  "state_before_finalize": {
+    "robot_model": "sgr532",
+    "timestamp": "2026-12-25T05:47:27+00:00",
+    "joint_state_stamp": {
+      "sec": 1798177647,
+      "nanosec": 497066514
+    },
+    "reference_frame": "sgr532/base_link",
+    "ee_frame": "sgr532/link_grasping_frame",
+    "joint_positions": {
+      "joint1": -0.20420352248333656,
+      "joint2": 0.37175513067479216,
+      "joint3": -0.0017453292519943296,
+      "joint4": 0.0645771823237902,
+      "joint5": -1.6441001553786583,
+      "joint6": -0.10821041362364843,
+      "joint_gripper_left": 0.0,
+      "joint_gripper_right": 0.0
+    },
+    "arm_joint_positions": {
+      "joint1": -0.20420352248333656,
+      "joint2": 0.37175513067479216,
+      "joint3": -0.0017453292519943296,
+      "joint4": 0.0645771823237902,
+      "joint5": -1.6441001553786583,
+      "joint6": -0.10821041362364843
+    },
+    "gripper_joint_positions": {
+      "joint_gripper_left": 0.0,
+      "joint_gripper_right": 0.0
+    },
+    "gripper_state": {
+      "nominal_state": "open",
+      "left_m": 0.0,
+      "right_m": 0.0,
+      "effective_range_m": [
+        -0.016986666666666667,
+        0.0
+      ],
+      "urdf_range_m": [
+        -0.034,
+        0.0
+      ],
+      "model_full_opening_m": 0.046
+    },
+    "end_effector_pose": {
+      "reference_frame": "sgr532/base_link",
+      "child_frame": "sgr532/link_grasping_frame",
+      "position_m": {
+        "x": 0.20047554169970555,
+        "y": 0.02496010778359308,
+        "z": 0.2530372930852007
+      },
+      "orientation_xyzw": {
+        "x": -0.03426915626802961,
+        "y": 0.5917560152172576,
+        "z": 0.02277637172660241,
+        "w": 0.8050662583128434
+      },
+      "rpy_rad": [
+        -0.09464303706071973,
+        1.2675317647011715,
+        -0.013009394717531514
+      ]
+    }
+  },
+  "error_vs_original_a_rad_by_joint": {
+    "joint1": 0.005235987755982996,
+    "joint2": 0.020943951023931984,
+    "joint3": 0.022689280275926284,
+    "joint4": 0.005235987755982982,
+    "joint5": 0.005235987755983107,
+    "joint6": 0.005235987755982982
+  },
+  "max_error_vs_original_a_rad": 0.022689280275926284,
+  "within_execution_acceptance": true,
+  "refreshed_teach_a": {
+    "name": "teach_a",
+    "robot_model": "sgr532",
+    "reference_frame": "sgr532/base_link",
+    "created_at": "2026-12-25T05:47:27+00:00",
+    "joint_names": [
+      "joint1",
+      "joint2",
+      "joint3",
+      "joint4",
+      "joint5",
+      "joint6"
+    ],
+    "joint_positions_rad": [
+      -0.20420352248333656,
+      0.37175513067479216,
+      -0.0017453292519943296,
+      0.0645771823237902,
+      -1.6441001553786583,
+      -0.10821041362364843
+    ],
+    "joint_positions": {
+      "joint1": -0.20420352248333656,
+      "joint2": 0.37175513067479216,
+      "joint3": -0.0017453292519943296,
+      "joint4": 0.0645771823237902,
+      "joint5": -1.6441001553786583,
+      "joint6": -0.10821041362364843
+    },
+    "end_effector_pose": {
+      "reference_frame": "sgr532/base_link",
+      "child_frame": "sgr532/link_grasping_frame",
+      "position_m": {
+        "x": 0.20047554169970555,
+        "y": 0.02496010778359308,
+        "z": 0.2530372930852007
+      },
+      "orientation_xyzw": {
+        "x": -0.03426915626802961,
+        "y": 0.5917560152172576,
+        "z": 0.02277637172660241,
+        "w": 0.8050662583128434
+      },
+      "rpy_rad": [
+        -0.09464303706071973,
+        1.2675317647011715,
+        -0.013009394717531514
+      ]
+    },
+    "gripper": {
+      "joint_names": [
+        "joint_gripper_left",
+        "joint_gripper_right"
+      ],
+      "positions_m": {
+        "joint_gripper_left": 0.0,
+        "joint_gripper_right": 0.0
+      },
+      "nominal_state": "open"
+    }
+  },
+  "final_state": {
+    "robot_model": "sgr532",
+    "timestamp": "2026-12-25T05:47:27+00:00",
+    "joint_state_stamp": {
+      "sec": 1798177647,
+      "nanosec": 816527526
+    },
+    "reference_frame": "sgr532/base_link",
+    "ee_frame": "sgr532/link_grasping_frame",
+    "joint_positions": {
+      "joint1": -0.20420352248333656,
+      "joint2": 0.37175513067479216,
+      "joint3": -0.0017453292519943296,
+      "joint4": 0.0645771823237902,
+      "joint5": -1.6441001553786583,
+      "joint6": -0.10821041362364843,
+      "joint_gripper_left": 0.0,
+      "joint_gripper_right": 0.0
+    },
+    "arm_joint_positions": {
+      "joint1": -0.20420352248333656,
+      "joint2": 0.37175513067479216,
+      "joint3": -0.0017453292519943296,
+      "joint4": 0.0645771823237902,
+      "joint5": -1.6441001553786583,
+      "joint6": -0.10821041362364843
+    },
+    "gripper_joint_positions": {
+      "joint_gripper_left": 0.0,
+      "joint_gripper_right": 0.0
+    },
+    "gripper_state": {
+      "nominal_state": "open",
+      "left_m": 0.0,
+      "right_m": 0.0,
+      "effective_range_m": [
+        -0.016986666666666667,
+        0.0
+      ],
+      "urdf_range_m": [
+        -0.034,
+        0.0
+      ],
+      "model_full_opening_m": 0.046
+    },
+    "end_effector_pose": {
+      "reference_frame": "sgr532/base_link",
+      "child_frame": "sgr532/link_grasping_frame",
+      "position_m": {
+        "x": 0.20047554169970555,
+        "y": 0.02496010778359308,
+        "z": 0.2530372930852007
+      },
+      "orientation_xyzw": {
+        "x": -0.03426915626802961,
+        "y": 0.5917560152172576,
+        "z": 0.02277637172660241,
+        "w": 0.8050662583128434
+      },
+      "rpy_rad": [
+        -0.09464303706071973,
+        1.2675317647011715,
+        -0.013009394717531514
+      ]
+    }
+  },
+  "saved_pose_names": [
+    "teach_a",
+    "teach_b"
+  ],
+  "saved_poses": {
+    "teach_a": {
+      "created_at": "2026-12-25T05:47:27+00:00",
+      "end_effector_pose": {
+        "child_frame": "sgr532/link_grasping_frame",
+        "orientation_xyzw": {
+          "w": 0.8050662583128434,
+          "x": -0.03426915626802961,
+          "y": 0.5917560152172576,
+          "z": 0.02277637172660241
+        },
+        "position_m": {
+          "x": 0.20047554169970555,
+          "y": 0.02496010778359308,
+          "z": 0.2530372930852007
+        },
+        "reference_frame": "sgr532/base_link",
+        "rpy_rad": [
+          -0.09464303706071973,
+          1.2675317647011715,
+          -0.013009394717531514
+        ]
+      },
+      "gripper": {
+        "joint_names": [
+          "joint_gripper_left",
+          "joint_gripper_right"
+        ],
+        "nominal_state": "open",
+        "positions_m": {
+          "joint_gripper_left": 0.0,
+          "joint_gripper_right": 0.0
+        }
+      },
+      "joint_names": [
+        "joint1",
+        "joint2",
+        "joint3",
+        "joint4",
+        "joint5",
+        "joint6"
+      ],
+      "joint_positions": {
+        "joint1": -0.20420352248333656,
+        "joint2": 0.37175513067479216,
+        "joint3": -0.0017453292519943296,
+        "joint4": 0.0645771823237902,
+        "joint5": -1.6441001553786583,
+        "joint6": -0.10821041362364843
+      },
+      "joint_positions_rad": [
+        -0.20420352248333656,
+        0.37175513067479216,
+        -0.0017453292519943296,
+        0.0645771823237902,
+        -1.6441001553786583,
+        -0.10821041362364843
+      ],
+      "name": "teach_a",
+      "reference_frame": "sgr532/base_link",
+      "robot_model": "sgr532"
+    },
+    "teach_b": {
+      "created_at": "2026-12-25T05:45:10+00:00",
+      "end_effector_pose": {
+        "child_frame": "sgr532/link_grasping_frame",
+        "orientation_xyzw": {
+          "w": 0.8099641880408525,
+          "x": 0.036193039982036414,
+          "y": 0.5833030589558266,
+          "z": -0.0490471136863012
+        },
+        "position_m": {
+          "x": 0.20132717640504616,
+          "y": 0.010550917442509734,
+          "z": 0.256427904837893
+        },
+        "reference_frame": "sgr532/base_link",
+        "rpy_rad": [
+          0.0044540283680761916,
+          1.248338827342462,
+          -0.11775374019567984
+        ]
+      },
+      "gripper": {
+        "joint_names": [
+          "joint_gripper_left",
+          "joint_gripper_right"
+        ],
+        "nominal_state": "open",
+        "positions_m": {
+          "joint_gripper_left": 0.0,
+          "joint_gripper_right": 0.0
+        }
+      },
+      "joint_names": [
+        "joint1",
+        "joint2",
+        "joint3",
+        "joint4",
+        "joint5",
+        "joint6"
+      ],
+      "joint_positions": {
+        "joint1": -0.12042771838760873,
+        "joint2": 0.3804817769347638,
+        "joint3": 0.008726646259971648,
+        "joint4": 0.07504915783575618,
+        "joint5": -1.6458454846306525,
+        "joint6": -0.22514747350726852
+      },
+      "joint_positions_rad": [
+        -0.12042771838760873,
+        0.3804817769347638,
+        0.008726646259971648,
+        0.07504915783575618,
+        -1.6458454846306525,
+        -0.22514747350726852
+      ],
+      "name": "teach_b",
+      "reference_frame": "sgr532/base_link",
+      "robot_model": "sgr532"
+    }
+  },
+  "error": null,
+  "finished_at": "2026-12-25T05:47:27+00:00"
+}
