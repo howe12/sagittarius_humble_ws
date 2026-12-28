@@ -123,6 +123,23 @@ bash start_sgr532_moveit_actual.sh
 2. 运行前需要 `source install/setup.bash`
 3. 真实机械臂需要设置 `/dev/sagittarius` 软链接
 
+## 机械臂串口自动绑定（udev）
+
+`tools/sgr532/99-nxmind-sgr532.rules` 按现场 USB CDC 设备特征（`idVendor=2e88`、`idProduct=4603`、序列号 `00000000050C`）在开机或热插拔时创建 `/dev/sagittarius_0`，不会按通用 `ttyACM*` 误绑定其他串口设备。更换适配器或机器人后必须更新匹配字段。
+
+在机器人主机安装并立即触发（需要现场 sudo 权限）：
+
+```bash
+sudo install -o root -g root -m 0644 tools/sgr532/99-nxmind-sgr532.rules \
+  /etc/udev/rules.d/99-nxmind-sgr532.rules
+sudo udevadm control --reload-rules
+sudo udevadm trigger --action=add /sys/class/tty/ttyACM0
+ls -l /dev/sagittarius_0
+bash start_sgr532_moveit_actual.sh --check
+```
+
+该规则已在 2026-12-28 安装到现场机器人主机；只负责设备节点，不启动驱动。
+
 ## 相关文档
 
 - 机械臂SDK: `src/Sag_Bringup/sdk_sagittarius_arm/`

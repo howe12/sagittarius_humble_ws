@@ -1,0 +1,3 @@
+# NXM SGR532 arm serial adapter specific to the on-site HDSC CDC device.
+# Creates the driver's stable /dev/sagittarius_0 node at boot and hotplug.
+SUBSYSTEM=="tty", KERNEL=="ttyACM*", ATTRS{idVendor}=="2e88", ATTRS{idProduct}=="4603", ATTRS{serial}=="00000000050C", SYMLINK+="sagittarius_0", MODE:="0660", GROUP:="dialout", ENV{ID_MM_DEVICE_IGNORE}="1"
