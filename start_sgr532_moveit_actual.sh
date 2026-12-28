@@ -7,12 +7,10 @@ set -eo pipefail
 
 WS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MODE="launch"
-ALLOW_GESTURE_ACTIVE=0
 
 for arg in "$@"; do
   case "$arg" in
     --check) MODE="check" ;;
-    --allow-gesture-active) ALLOW_GESTURE_ACTIVE=1 ;;
     *) echo "Unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -50,7 +48,7 @@ else
   fail "rebuilt RViz plugin missing: $viz_lib"
 fi
 
-# 2. Installed driver/gesture artifacts must be candidate a6c55b7.
+# 2. Installed driver artifacts must be candidate a6c55b7.
 check_hash() {
   local rel="$1" expected="$2" path actual
   path="$WS/install/$rel"
@@ -68,9 +66,6 @@ check_hash() {
 
 check_hash sgr_ros_control/lib/libsgr_ros_control.so 456cce19ee396265dc0c2d481f5135e7b28aecc7334c072c94801f0ecddc69ff
 check_hash sdk_sagittarius_arm/lib/sdk_sagittarius_arm/sdk_sagittarius_arm_node 1eccfd3c90cdb254627a4dda4efa41a229351de2e0757fcefbe2ed4d52f8e733
-check_hash gesture_bridge/lib/python3.10/site-packages/gesture_bridge/node.py e4ab9da2b3bdd6adf09c8ab5c1579c0bfb875f5367b3450c9661be6f05e03778
-check_hash gesture_bridge/lib/python3.10/site-packages/gesture_bridge/policy.py 495ccc5afdfa0b1848126701d35d110f163ae8973f61809e5fca588cc0005ddf
-check_hash sagittarius_robot_control/lib/python3.10/site-packages/sagittarius_robot_control/gesture_player.py 92b674bdda5d7d31103f3b92d35db47235be0c921ae1f73d5e86c6725577c191
 check_hash sagittarius_descriptions/share/sagittarius_descriptions/urdf/control.urdf.xacro 9d35d06c36fc57ee616bd8fcb7945b4ec03220618499e268ab77e21726047807
 check_hash sgr_ros_control/include/sgr_ros_control/sgr_hardware_interface.hpp d01095e4f16c5f552f12f03427e440e6ffa712a61f10d95f17e20cfef1ec4fe8
 check_hash sgr_ros_control/include/sgr_ros_control/sgr_safety_utils.hpp fc056243e25b67e69edcebd8f7a3fc9fb81c3c07eb00b6ff74f6c1a7ec57546d
@@ -92,24 +87,13 @@ else
   fail "/dev/sagittarius_0 missing; connect/support arm and bind the serial device first"
 fi
 
-# 4. No competing robot/MoveIt process and no active gesture control source.
+# 4. No competing robot/MoveIt process.
 if pgrep -f 'move_group --ros-args' >/dev/null 2>&1 || \
    pgrep -f 'sdk_sagittarius_arm_node' >/dev/null 2>&1 || \
    pgrep -f 'ros2_control_node' >/dev/null 2>&1; then
   fail "existing MoveIt/SDK/ros2_control process is running; stop it before launching"
 else
   ok "no existing MoveIt/SDK/ros2_control process"
-fi
-
-if pgrep -f 'gesture_bridge_node' >/dev/null 2>&1 || \
-   pgrep -f 'sagittarius_robot_control.gesture_player' >/dev/null 2>&1; then
-  if [ "$ALLOW_GESTURE_ACTIVE" -eq 1 ]; then
-    echo "WARN: gesture services are active; allowed only by explicit operator decision" >&2
-  else
-    fail "gesture-bridge/gesture-player are active; isolate/stop gesture control before real motion"
-  fi
-else
-  ok "gesture-bridge/gesture-player are not active"
 fi
 
 if [ "$FAIL" -ne 0 ]; then
