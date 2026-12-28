@@ -352,6 +352,47 @@ def validate_trajectory(
     }
 
 
+def validate_allowed_joint_motion(
+    metrics: Dict[str, Any],
+    allowed_joint_names: Tuple[str, ...],
+    *,
+    tolerance: float = ARM_GOAL_TOLERANCE_RAD,
+) -> Dict[str, float]:
+    """Reject a trajectory that moves joints outside a reviewed joint scope."""
+
+    if not isinstance(metrics, dict) or not isinstance(
+        metrics.get("max_abs_delta_from_start_rad"), dict
+    ):
+        raise SGR532TrajectoryError("trajectory metrics are missing per-joint deltas")
+    allowed = tuple(dict.fromkeys(str(name) for name in allowed_joint_names))
+    if not allowed or any(name not in ARM_JOINTS for name in allowed):
+        raise SGR532TrajectoryError(
+            f"allowed_joint_names must be a non-empty subset of {list(ARM_JOINTS)}"
+        )
+    allowed_set = set(allowed)
+    disallowed_drift: Dict[str, float] = {}
+    for name in ARM_JOINTS:
+        if name in allowed_set:
+            continue
+        value = float(metrics["max_abs_delta_from_start_rad"].get(name, 0.0))
+        disallowed_drift[name] = value
+    over = {
+        name: value
+        for name, value in disallowed_drift.items()
+        if not math.isfinite(value) or value > tolerance
+    }
+    if over:
+        detail = ", ".join(
+            f"{name}={value:.6f}" for name, value in sorted(over.items())
+        )
+        raise SGR532TrajectoryError(
+            "planned trajectory moves joints outside the allowed scope "
+            f"{list(allowed)} (max_abs_delta_from_start_rad: {detail}; "
+            f"tolerance={tolerance})"
+        )
+    return disallowed_drift
+
+
 class SGR532MotionAPI:
     """Stable Python interface for SGR532 state reading, teaching and motion.
 
@@ -362,7 +403,8 @@ class SGR532MotionAPI:
 
     Public methods:
       get_robot_state, get_joint_positions, get_end_effector_pose,
-      save_pose, move_to_saved_pose, gripper_open, gripper_close, stop_motion
+      save_pose, move_to_saved_pose, move_to_joint_positions,
+      gripper_open, gripper_close, stop_motion
     """
 
     def __init__(
@@ -936,21 +978,32 @@ class SGR532MotionAPI:
         goal.planning_options.replan_attempts = 0
         return goal
 
-    def move_to_saved_pose(
+    def _execute_arm_target(
         self,
-        name: str,
+        target: Dict[str, float],
         *,
+        result: Dict[str, Any],
         timeout: Optional[float] = None,
+        allowed_joint_names: Optional[Tuple[str, ...]] = None,
     ) -> Dict[str, Any]:
-        entry = self._get_pose_entry(name)
-        target = validate_arm_joint_positions(entry.get("joint_positions", {}))
+        """Plan, validate and execute an already-reviewed arm target.
+
+        ``allowed_joint_names`` restricts which joints may move.  When set,
+        the enforced scope is checked against the planned trajectory before
+        execution; a plan that moves any other joint beyond
+        ``ARM_GOAL_TOLERANCE_RAD`` is rejected without sending it to the
+        controller.
+        """
+
+        allowed: Optional[Tuple[str, ...]] = None
+        if allowed_joint_names is not None:
+            allowed = tuple(dict.fromkeys(str(name) for name in allowed_joint_names))
+            if not allowed or any(name not in ARM_JOINTS for name in allowed):
+                raise SGR532APIError(
+                    f"allowed_joint_names must be a non-empty subset of {list(ARM_JOINTS)}"
+                )
+            result["allowed_joint_names"] = list(allowed)
         op_seq, op_done = self._begin_motion()
-        result: Dict[str, Any] = {
-            "ok": False,
-            "action": "move_to_saved_pose",
-            "pose": entry.get("name", name),
-            "target_joint_positions": target,
-        }
         try:
             start_full = self.get_joint_positions()
             start = validate_arm_joint_positions(
@@ -1026,6 +1079,17 @@ class SGR532MotionAPI:
                 )
                 return result
             result["planned_trajectory"] = metrics
+            if allowed is not None:
+                try:
+                    disallowed_drift = validate_allowed_joint_motion(metrics, allowed)
+                except SGR532TrajectoryError as exc:
+                    result.update(
+                        error=f"trajectory joint-scope validation failed: {exc}",
+                        stage="validate",
+                        actual_state=self._state_for_result(),
+                    )
+                    return result
+                result["disallowed_joint_max_delta_from_start_rad"] = disallowed_drift
             if self._is_cancelled(op_seq):
                 result.update(
                     error="stop_motion requested before execution",
@@ -1121,6 +1185,51 @@ class SGR532MotionAPI:
             return result
         finally:
             self._finish_motion(op_done)
+
+    def move_to_saved_pose(
+        self,
+        name: str,
+        *,
+        timeout: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        entry = self._get_pose_entry(name)
+        target = validate_arm_joint_positions(entry.get("joint_positions", {}))
+        return self._execute_arm_target(
+            target,
+            result={
+                "ok": False,
+                "action": "move_to_saved_pose",
+                "pose": entry.get("name", name),
+                "target_joint_positions": target,
+            },
+            timeout=timeout,
+        )
+
+    def move_to_joint_positions(
+        self,
+        target_joint_positions: Dict[str, Any],
+        *,
+        allowed_joint_names: Optional[Tuple[str, ...]] = None,
+        timeout: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Move to an explicit six-joint target with optional joint scope.
+
+        This method is for narrow reviewed skills (for example a wrist-only
+        test).  Callers must pass a complete six-joint target; unknown,
+        missing or out-of-limit values are rejected before any goal is sent.
+        """
+
+        target = validate_arm_joint_positions(target_joint_positions)
+        return self._execute_arm_target(
+            target,
+            result={
+                "ok": False,
+                "action": "move_to_joint_positions",
+                "target_joint_positions": target,
+            },
+            timeout=timeout,
+            allowed_joint_names=allowed_joint_names,
+        )
 
     # -------------------------------------------------------------- gripper
 

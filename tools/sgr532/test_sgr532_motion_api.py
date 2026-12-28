@@ -24,6 +24,7 @@ from sgr532_motion_api import (
     gripper_nominal_state,
     gripper_position_to_raw,
     gripper_raw_to_position,
+    validate_allowed_joint_motion,
     validate_arm_joint_positions,
     validate_gripper_target,
     validate_pose_name,
@@ -127,6 +128,26 @@ class TrajectoryValidationTest(unittest.TestCase):
         traj = make_trajectory(ARM_JOINTS, self.rows[:1], [0])
         with self.assertRaises(SGR532TrajectoryError):
             validate_trajectory(traj, self.start, self.target)
+
+    def test_allowed_joint_scope_accepts_wrist_only_plan(self):
+        traj = make_trajectory(ARM_JOINTS, self.rows, self.times)
+        metrics = validate_trajectory(traj, self.start, self.target)
+        drift = validate_allowed_joint_motion(metrics, ("joint6",))
+        self.assertNotIn("joint6", drift)
+        self.assertEqual(set(drift), set(ARM_JOINTS) - {"joint6"})
+        for value in drift.values():
+            self.assertAlmostEqual(value, 0.0)
+
+    def test_allowed_joint_scope_rejects_other_joint_motion(self):
+        rows = [list(row) for row in self.rows]
+        rows[-1][4] = 0.02
+        target = dict(self.start)
+        target["joint6"] = -0.10
+        target["joint5"] = 0.02
+        traj = make_trajectory(ARM_JOINTS, rows, self.times)
+        metrics = validate_trajectory(traj, self.start, target)
+        with self.assertRaises(SGR532TrajectoryError):
+            validate_allowed_joint_motion(metrics, ("joint6",))
 
     def test_bad_position_length_rejected(self):
         self.rows[1] = self.rows[1][:-1]
