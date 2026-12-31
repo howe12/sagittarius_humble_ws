@@ -31,7 +31,7 @@ import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Mapping, Optional, Tuple
 
 import rclpy
 from action_msgs.msg import GoalStatus
@@ -330,10 +330,40 @@ def validate_trajectory(
                 f"{target_checked[name]:.6f} by more than {end_tol}"
             )
 
-    max_delta = {
-        name: max(abs(row[name] - start_checked[name]) for row in rows)
-        for name in ARM_JOINTS
-    }
+    max_delta: Dict[str, float] = {}
+    max_delta_at: Dict[str, Dict[str, Any]] = {}
+    min_positions: Dict[str, float] = {}
+    max_positions: Dict[str, float] = {}
+    min_positions_at: Dict[str, Dict[str, Any]] = {}
+    max_positions_at: Dict[str, Dict[str, Any]] = {}
+    for name in ARM_JOINTS:
+        values = [row[name] for row in rows]
+        min_index = min(range(len(rows)), key=lambda index: values[index])
+        max_index = max(range(len(rows)), key=lambda index: values[index])
+        min_positions[name] = rows[min_index][name]
+        max_positions[name] = rows[max_index][name]
+        min_positions_at[name] = {
+            "point_index": min_index,
+            "time_from_start_s": times[min_index],
+            "position_rad": rows[min_index][name],
+        }
+        max_positions_at[name] = {
+            "point_index": max_index,
+            "time_from_start_s": times[max_index],
+            "position_rad": rows[max_index][name],
+        }
+        max_index_delta = max(
+            range(len(rows)),
+            key=lambda index: abs(rows[index][name] - start_checked[name]),
+        )
+        max_delta[name] = abs(
+            rows[max_index_delta][name] - start_checked[name]
+        )
+        max_delta_at[name] = {
+            "point_index": max_index_delta,
+            "time_from_start_s": times[max_index_delta],
+            "position_rad": rows[max_index_delta][name],
+        }
     max_step = {name: 0.0 for name in ARM_JOINTS}
     for i in range(1, len(rows)):
         for name in ARM_JOINTS:
@@ -348,7 +378,12 @@ def validate_trajectory(
         "start_joint_positions": rows[0],
         "end_joint_positions": rows[-1],
         "max_abs_delta_from_start_rad": max_delta,
+        "max_abs_delta_from_start_at": max_delta_at,
         "max_abs_step_rad": max_step,
+        "min_joint_positions": min_positions,
+        "max_joint_positions": max_positions,
+        "min_joint_positions_at": min_positions_at,
+        "max_joint_positions_at": max_positions_at,
     }
 
 
@@ -391,6 +426,138 @@ def validate_allowed_joint_motion(
             f"tolerance={tolerance})"
         )
     return disallowed_drift
+
+
+def validate_closed_loop_joint_motion(
+    metrics: Dict[str, Any],
+    allowed_joint_names: Tuple[str, ...],
+    *,
+    reference_joint_positions: Mapping[str, Any],
+    current_joint_positions: Mapping[str, Any],
+    tolerance: float = ARM_GOAL_TOLERANCE_RAD,
+    max_correction_rad: float = ARM_END_TOL_RAD,
+) -> Dict[str, Any]:
+    """Validate a return plan that may correct existing non-target drift.
+
+    ``allowed_joint_names`` remain unrestricted.  For every other joint the
+    planned trajectory may move only inside the deviation from the reference
+    pose that already exists in the current measured feedback
+    (``max(tolerance, abs(current - reference))``).  A return plan can
+    therefore correct closed-loop tracking drift but cannot make a non-target
+    joint deviate farther from the reference than it already is.  The current
+    drift must also be within the controller's already-accepted endpoint
+    tolerance (``max_correction_rad``).  Hard joint limits remain enforced by
+    :func:`validate_trajectory`.
+
+    ``metrics`` must come from :func:`validate_trajectory` so that the minimum
+    and maximum reached position of every joint is known.
+    """
+
+    for key in ("min_joint_positions", "max_joint_positions"):
+        if not isinstance(metrics, Mapping) or not isinstance(metrics.get(key), Mapping):
+            raise SGR532TrajectoryError(
+                f"trajectory metrics are missing per-joint {key}"
+            )
+    allowed = tuple(dict.fromkeys(str(name) for name in allowed_joint_names))
+    if not allowed or any(name not in ARM_JOINTS for name in allowed):
+        raise SGR532TrajectoryError(
+            f"allowed_joint_names must be a non-empty subset of {list(ARM_JOINTS)}"
+        )
+    reference = validate_arm_joint_positions(reference_joint_positions)
+    current = validate_arm_joint_positions(current_joint_positions)
+    if not math.isfinite(float(tolerance)) or float(tolerance) < 0.0:
+        raise SGR532TrajectoryError("joint-scope tolerance must be a non-negative number")
+    if not math.isfinite(float(max_correction_rad)) or float(max_correction_rad) < 0.0:
+        raise SGR532TrajectoryError(
+            "closed-loop correction limit must be a non-negative number"
+        )
+
+    min_positions = metrics["min_joint_positions"]
+    max_positions = metrics["max_joint_positions"]
+    min_at = metrics.get("min_joint_positions_at")
+    max_at = metrics.get("max_joint_positions_at")
+    if not isinstance(min_at, Mapping):
+        min_at = {}
+    if not isinstance(max_at, Mapping):
+        max_at = {}
+
+    allowed_set = set(allowed)
+    current_deviation: Dict[str, float] = {}
+    allowed_deviation: Dict[str, float] = {}
+    max_deviation: Dict[str, float] = {}
+    max_deviation_at: Dict[str, Dict[str, Any]] = {}
+    current_over: list[str] = []
+    plan_over: list[str] = []
+    for name in ARM_JOINTS:
+        if name in allowed_set:
+            continue
+        ref = float(reference[name])
+        cur = float(current[name])
+        try:
+            low = float(min_positions[name])
+            high = float(max_positions[name])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise SGR532TrajectoryError(
+                f"trajectory metrics are missing min/max positions for {name}"
+            ) from exc
+        if not (math.isfinite(low) and math.isfinite(high)):
+            raise SGR532TrajectoryError(
+                f"trajectory metrics contain non-finite min/max positions for {name}"
+            )
+        cur_gap = abs(cur - ref)
+        limit = max(float(tolerance), cur_gap)
+        candidates = (
+            (abs(low - ref), "min", low, min_at.get(name)),
+            (abs(high - ref), "max", high, max_at.get(name)),
+        )
+        gap, extreme, value, point = max(candidates, key=lambda item: item[0])
+        current_deviation[name] = cur_gap
+        allowed_deviation[name] = limit
+        max_deviation[name] = gap
+        max_deviation_at[name] = {
+            "extreme": extreme,
+            "position_rad": value,
+            "reference_rad": ref,
+            **(dict(point) if isinstance(point, Mapping) else {}),
+        }
+        if cur_gap > float(max_correction_rad) + 1e-9:
+            current_over.append(f"{name}={cur_gap:.6f}")
+        if gap > limit + 1e-9:
+            point = max_deviation_at[name]
+            location = ""
+            if "point_index" in point:
+                location = (
+                    f" at point {point['point_index']} t={point.get('time_from_start_s')}s"
+                )
+            plan_over.append(
+                f"{name}={gap:.6f}{location} (current={cur_gap:.6f}, "
+                f"allowed={limit:.6f})"
+            )
+
+    if current_over:
+        raise SGR532TrajectoryError(
+            "current non-target joint feedback drift exceeds the closed-loop "
+            f"correction limit {float(max_correction_rad):.6f} rad: "
+            + ", ".join(sorted(current_over))
+        )
+    if plan_over:
+        raise SGR532TrajectoryError(
+            "planned return trajectory moves non-target joints outside the "
+            "closed-loop correction envelope "
+            f"(tolerance_floor={float(tolerance):.6f}): "
+            + ", ".join(sorted(plan_over))
+        )
+    return {
+        "allowed_joint_names": list(allowed),
+        "reference_joint_positions": reference,
+        "current_joint_positions": current,
+        "current_abs_deviation_from_reference_rad": current_deviation,
+        "allowed_abs_deviation_rad": allowed_deviation,
+        "max_abs_deviation_from_reference_rad": max_deviation,
+        "max_abs_deviation_at": max_deviation_at,
+        "tolerance_floor_rad": float(tolerance),
+        "max_correction_rad": float(max_correction_rad),
+    }
 
 
 class SGR532MotionAPI:
@@ -985,6 +1152,7 @@ class SGR532MotionAPI:
         result: Dict[str, Any],
         timeout: Optional[float] = None,
         allowed_joint_names: Optional[Tuple[str, ...]] = None,
+        joint_scope_reference: Optional[Mapping[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Plan, validate and execute an already-reviewed arm target.
 
@@ -993,6 +1161,13 @@ class SGR532MotionAPI:
         execution; a plan that moves any other joint beyond
         ``ARM_GOAL_TOLERANCE_RAD`` is rejected without sending it to the
         controller.
+
+        ``joint_scope_reference`` optionally names the original pose for a
+        closed-loop return leg.  Non-target joints may then correct only the
+        drift that already exists in the measured start state relative to that
+        reference; the plan may not increase that drift.  This mode is meant
+        for returning a position after feedback tracking error and never
+        relaxes the six-joint hard limits.
         """
 
         allowed: Optional[Tuple[str, ...]] = None
@@ -1003,6 +1178,14 @@ class SGR532MotionAPI:
                     f"allowed_joint_names must be a non-empty subset of {list(ARM_JOINTS)}"
                 )
             result["allowed_joint_names"] = list(allowed)
+        scope_reference: Optional[Dict[str, float]] = None
+        if joint_scope_reference is not None:
+            if allowed is None:
+                raise SGR532APIError(
+                    "joint_scope_reference requires allowed_joint_names"
+                )
+            scope_reference = validate_arm_joint_positions(joint_scope_reference)
+            result["joint_scope_reference"] = dict(scope_reference)
         op_seq, op_done = self._begin_motion()
         try:
             start_full = self.get_joint_positions()
@@ -1080,8 +1263,38 @@ class SGR532MotionAPI:
                 return result
             result["planned_trajectory"] = metrics
             if allowed is not None:
+                scope_info: Dict[str, Any] = {
+                    "allowed_joint_names": list(allowed),
+                    "mode": "start",
+                    "tolerance_rad": float(ARM_GOAL_TOLERANCE_RAD),
+                }
+                if scope_reference is not None:
+                    scope_info.update(
+                        mode="closed_loop_reference",
+                        reference_joint_positions=dict(scope_reference),
+                        current_joint_positions={
+                            name: float(start[name]) for name in ARM_JOINTS
+                        },
+                    )
+                result["allowed_joint_scope"] = scope_info
                 try:
-                    disallowed_drift = validate_allowed_joint_motion(metrics, allowed)
+                    if scope_reference is None:
+                        disallowed_drift = validate_allowed_joint_motion(metrics, allowed)
+                    else:
+                        correction = validate_closed_loop_joint_motion(
+                            metrics,
+                            allowed,
+                            reference_joint_positions=scope_reference,
+                            current_joint_positions=start,
+                        )
+                        result["closed_loop_joint_correction"] = correction
+                        disallowed_drift = {
+                            name: float(
+                                metrics["max_abs_delta_from_start_rad"].get(name, 0.0)
+                            )
+                            for name in ARM_JOINTS
+                            if name not in allowed
+                        }
                 except SGR532TrajectoryError as exc:
                     result.update(
                         error=f"trajectory joint-scope validation failed: {exc}",
@@ -1210,6 +1423,7 @@ class SGR532MotionAPI:
         target_joint_positions: Dict[str, Any],
         *,
         allowed_joint_names: Optional[Tuple[str, ...]] = None,
+        joint_scope_reference: Optional[Mapping[str, Any]] = None,
         timeout: Optional[float] = None,
     ) -> Dict[str, Any]:
         """Move to an explicit six-joint target with optional joint scope.
@@ -1217,6 +1431,8 @@ class SGR532MotionAPI:
         This method is for narrow reviewed skills (for example a wrist-only
         test).  Callers must pass a complete six-joint target; unknown,
         missing or out-of-limit values are rejected before any goal is sent.
+        ``joint_scope_reference`` enables a bounded closed-loop return
+        correction; see ``_execute_arm_target``.
         """
 
         target = validate_arm_joint_positions(target_joint_positions)
@@ -1229,6 +1445,7 @@ class SGR532MotionAPI:
             },
             timeout=timeout,
             allowed_joint_names=allowed_joint_names,
+            joint_scope_reference=joint_scope_reference,
         )
 
     # -------------------------------------------------------------- gripper
